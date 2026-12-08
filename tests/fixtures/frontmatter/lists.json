@@ -1,0 +1,67 @@
+[
+ {
+  "in": "a, b",
+  "out": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "in": "[a, b , c]",
+  "out": [
+   "a",
+   "b",
+   "c"
+  ]
+ },
+ {
+  "in": "\"Model, with comma\", Other",
+  "out": [
+   "Model, with comma",
+   "Other"
+  ]
+ },
+ {
+  "in": [
+   "x",
+   "\"y\"",
+   " z "
+  ],
+  "out": [
+   "x",
+   "y",
+   "z"
+  ]
+ },
+ {
+  "in": "",
+  "out": []
+ },
+ {
+  "in": "a,,b,",
+  "out": [
+   "a",
+   "b"
+  ]
+ },
+ {
+  "in": "it's, fine",
+  "out": [
+   "it's",
+   "fine"
+  ]
+ },
+ {
+  "in": "'single quoted', plain",
+  "out": [
+   "single quoted",
+   "plain"
+  ]
+ },
+ {
+  "in": "Security & Red Teaming",
+  "out": [
+   "Security & Red Teaming"
+  ]
+ }
+]

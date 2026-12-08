@@ -1,0 +1,4 @@
+tests/fixtures/** -text
+*.webm binary
+*.jpg binary
+*.png binary

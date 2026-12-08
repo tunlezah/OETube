@@ -1,0 +1,16 @@
+{
+ "meta": {
+  "categories": [
+   "Security & Red Teaming",
+   "Safety & Alignment"
+  ],
+  "tags": "[a, b, c]",
+  "models": [
+   "Atlas-7"
+  ],
+  "display-name": "x",
+  "some-key": "y"
+ },
+ "body": "",
+ "warnings": 0
+}

@@ -1,0 +1,10 @@
+{
+  "name": "oetube",
+  "private": true,
+  "type": "module",
+  "description": "No dependencies. This file only tells Node that the site's .js files are ES modules, for the optional tests.",
+  "scripts": {
+    "test": "node --test tests/js/*.test.js",
+    "test:e2e": "node tests/e2e/run.mjs"
+  }
+}

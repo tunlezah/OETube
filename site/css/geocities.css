@@ -1,0 +1,155 @@
+/* The Geocities theme: a 1996 homepage. Starfield, Comic Sans, bevelled
+   buttons, a marquee, a visitor counter. Everything is drawn with CSS or
+   shipped in assets/geo; nothing is fetched from anywhere else.
+   The top and bottom banners are deliberately left exactly as they are. */
+
+html[data-theme="geocities"] {
+  color-scheme: dark;
+  --bg: #000033;
+  --bg-raised: #000066;
+  --surface: #000080;
+  --surface-hover: #1a1ab3;
+  --surface-strong: #4d4dff;
+  --text: #ffff66;
+  --text-2: #66ffff;
+  --text-3: #99ff99;
+  --border: #00ffff;
+  --border-strong: #ff66ff;
+  --brand: #ff00ff;
+  --link: #66ff66;
+  --focus: #ffff00;
+  --invert-bg: #ffff00;
+  --invert-fg: #000080;
+  --danger: #ff6666;
+  --note-bg: #000080;
+  --shadow: 6px 6px 0 #000000;
+  --overlay: rgba(0, 0, 51, 0.8);
+  --radius-s: 0px;
+  --radius-m: 0px;
+  --radius-l: 0px;
+  --font: "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", "Marker Felt", cursive;
+  --font-title: Impact, "Arial Black", "Haettenschweiler", fantasy;
+}
+
+html[data-theme="geocities"] body { background: #000033 url("../assets/geo/stars.svg") repeat; font-size: 15px; }
+html[data-theme="geocities"] .geo-only { display: block; }
+
+html[data-theme="geocities"] .header,
+html[data-theme="geocities"] .nav,
+html[data-theme="geocities"] .chips { background: #000066; }
+html[data-theme="geocities"] .header { border-bottom: 4px ridge #00ffff; }
+html[data-theme="geocities"] .nav { border-right: 4px ridge #00ffff; }
+html[data-theme="geocities"] .chips { border-bottom: 2px dashed #ff66ff; }
+
+html[data-theme="geocities"] .logo {
+  font-size: 26px;
+  letter-spacing: 0.02em;
+  color: #ffff00;
+  text-shadow: 2px 2px 0 #ff00ff, 4px 4px 0 #0000ff;
+}
+html[data-theme="geocities"] .logo-tile { fill: #ff00ff; stroke: #ffff00; stroke-width: 1.5; }
+
+html[data-theme="geocities"] :is(.page-head h1, .cat-head h1, .shelf-title, .watch-title, .panel > h2, .modal-head h2, .empty h2) {
+  color: #ffff00;
+  letter-spacing: 0.03em;
+  text-shadow: 2px 2px 0 #ff00ff;
+  font-weight: 400;
+}
+html[data-theme="geocities"] .card-title,
+html[data-theme="geocities"] .row-title { font-family: var(--font); font-weight: 700; }
+html[data-theme="geocities"] .card-title a,
+html[data-theme="geocities"] .row-title a,
+html[data-theme="geocities"] .watch-cat-name { color: #66ffff; text-decoration: underline; }
+html[data-theme="geocities"] .card-title a:visited,
+html[data-theme="geocities"] .row-title a:visited { color: #ff99ff; }
+html[data-theme="geocities"] .card-meta a,
+html[data-theme="geocities"] .row-meta a { text-decoration: underline; }
+
+/* Bevelled grey buttons, as the operating system intended. */
+html[data-theme="geocities"] :is(.btn, .chip, .search-btn, .select, .pill) {
+  border: 3px outset #dddddd;
+  background: #c0c0c0;
+  color: #000000;
+  font-weight: 700;
+}
+html[data-theme="geocities"] :is(.btn, .chip, .search-btn, .pill):hover { background: #d8d8d8; }
+html[data-theme="geocities"] :is(.btn, .chip, .search-btn):active { border-style: inset; }
+html[data-theme="geocities"] .chip[aria-current="true"] { border-style: inset; background: #ffff00; color: #000080; }
+html[data-theme="geocities"] .btn-primary { background: #ffff00; color: #000080; opacity: 1; }
+html[data-theme="geocities"] .btn-outline { color: #0000cc; }
+html[data-theme="geocities"] .btn-danger { color: #990000; }
+html[data-theme="geocities"] .btn.is-on .icon { color: #cc0066; }
+html[data-theme="geocities"] .icon-btn { color: #ffff66; }
+html[data-theme="geocities"] .icon-btn:hover { background: #1a1ab3; }
+html[data-theme="geocities"] .search-input,
+html[data-theme="geocities"] .input { border: 3px inset #dddddd; background: #ffffff; color: #000000; }
+html[data-theme="geocities"] .search-input::placeholder { color: #666666; }
+
+html[data-theme="geocities"] .nav-item { color: #66ffff; text-decoration: underline; }
+html[data-theme="geocities"] .nav-item:hover { background: #000099; }
+html[data-theme="geocities"] .nav-item[aria-current="page"] { background: #ff00ff; color: #ffff00; }
+html[data-theme="geocities"] .nav-section { border-bottom: 2px dashed #ff66ff; }
+html[data-theme="geocities"] .nav-heading { font-family: var(--font-title); color: #ffff00; font-weight: 400; letter-spacing: 0.04em; }
+
+html[data-theme="geocities"] .card { padding: 8px; border: 4px ridge #00ffff; background: #000066; }
+html[data-theme="geocities"] .card:hover .thumb-box img { transform: none; }
+html[data-theme="geocities"] .thumb { border: 2px solid #ffff00; }
+html[data-theme="geocities"] .avatar { border-radius: 0; border: 2px outset #ffffff; background: #ff00ff; color: #ffff00; }
+html[data-theme="geocities"] .thumb-ph { background: linear-gradient(135deg, #ff00ff, #0000ff 55%, #00ffff); }
+html[data-theme="geocities"] .thumb-badge { background: #ffff00; color: #000000; border-radius: 0; }
+html[data-theme="geocities"] .thumb-watched { border-radius: 0; background: #00ff00; color: #000000; }
+html[data-theme="geocities"] .row { padding: 8px; border: 2px ridge #00ffff; background: rgba(0, 0, 102, 0.85); }
+html[data-theme="geocities"] .row-compact { border-width: 2px; }
+
+html[data-theme="geocities"] .desc,
+html[data-theme="geocities"] .panel,
+html[data-theme="geocities"] .import-card,
+html[data-theme="geocities"] .note { border: 4px ridge #ff66ff; background: #000066; }
+html[data-theme="geocities"] .player { border: 4px ridge #c0c0c0; }
+html[data-theme="geocities"].player-fs .player { border: 0; }
+html[data-theme="geocities"] .modal { border: 4px outset #c0c0c0; }
+html[data-theme="geocities"] .menu-list { border: 3px outset #c0c0c0; }
+html[data-theme="geocities"] .theme-card { border: 3px ridge #00ffff; }
+html[data-theme="geocities"] .theme-card:has(input:checked) { border-color: #ffff00; background: #000080; }
+html[data-theme="geocities"] .markdown code,
+html[data-theme="geocities"] .markdown pre,
+html[data-theme="geocities"] .facts code,
+html[data-theme="geocities"] kbd { background: #000000; color: #00ff00; }
+html[data-theme="geocities"] .toast { border: 3px outset #ffffff; }
+html[data-theme="geocities"] .switch { border-radius: 0; border: 2px inset #dddddd; background: #808080; }
+html[data-theme="geocities"] .switch::after { border-radius: 0; top: 1px; left: 1px; }
+html[data-theme="geocities"] .switch:checked { background: #00cc00; }
+html[data-theme="geocities"] .empty-icon { border-radius: 0; border: 4px ridge #ffff00; }
+
+/* ---- decorations that only exist in this theme -------------------------- */
+
+.geo-hr { height: 6px; margin: 10px 0; background: linear-gradient(90deg, #ff0000, #ff9900, #ffff00, #00cc00, #0066ff, #6600cc, #ff00ff); }
+
+.geo-welcome { margin-top: 10px; }
+.geo-marquee { overflow: hidden; white-space: nowrap; color: #00ff00; font-weight: 700; font-size: 17px; }
+.geo-marquee span { display: inline-block; padding-left: 100%; animation: geo-marquee 22s linear infinite; }
+@keyframes geo-marquee { to { transform: translateX(-100%); } }
+
+.geo-nav { padding: 0 8px 16px; text-align: center; }
+.geo-counter-label { margin-top: 12px; color: #ffffff; font-size: 13px; }
+.geo-counter { display: inline-flex; gap: 2px; margin: 6px 0 14px; padding: 4px; border: 3px inset #c0c0c0; background: #000000; }
+.geo-counter span { width: 18px; padding: 2px 0; background: #111111; color: #00ff00; font: 700 18px/1.1 "Courier New", Courier, monospace; }
+.geo-construction {
+  padding: 6px 4px;
+  border: 3px solid #000000;
+  background: repeating-linear-gradient(45deg, #ffcc00 0 14px, #000000 14px 28px);
+  color: #ffffff;
+  font: 700 13px/1.2 "Arial Black", Impact, sans-serif;
+  letter-spacing: 0.08em;
+  text-shadow: 1px 1px 0 #000000, -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000;
+  animation: geo-blink 1.2s steps(2, start) infinite;
+}
+@keyframes geo-blink { to { visibility: hidden; } }
+.geo-webring { margin-top: 14px; padding: 8px; border: 3px ridge #ff66ff; color: #ffffff; font-size: 13px; }
+.geo-ring-btn { display: block; width: 100%; margin-top: 6px; border: 3px outset #dddddd; background: #c0c0c0; color: #0000cc; font: 700 13px var(--font, cursive); text-decoration: underline; }
+.geo-best { margin-top: 12px; color: #99ff99; font-size: 12px; font-style: italic; }
+
+@media (prefers-reduced-motion: reduce) {
+  .geo-marquee span { padding-left: 0; animation: none; }
+  .geo-construction { animation: none; }
+}

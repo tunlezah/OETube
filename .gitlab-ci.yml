@@ -1,0 +1,70 @@
+# OETube pipeline: run the tests, build the site, publish it with GitLab Pages.
+#
+# Nothing in this file is specific to your installation. Everything that is
+# (GitLab address, videos project, banner text, ...) is set as CI/CD variables
+# under Settings > CI/CD > Variables. docs/SETUP.md lists them.
+#
+# The jobs install nothing and download nothing except the videos project
+# from this GitLab and, if configured, page details from your Confluence.
+
+variables:
+  # Any image that has Python 3.8+ and git. To use one from your own
+  # registry, set a CI/CD variable with this name; it overrides this default.
+  OETUBE_CI_IMAGE: "python:3.12"
+  GIT_DEPTH: "20"
+
+image: $OETUBE_CI_IMAGE
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+    - if: $CI_PIPELINE_SOURCE == "pipeline"
+    - if: $CI_PIPELINE_SOURCE == "trigger"
+    - if: $CI_PIPELINE_SOURCE == "web"
+    - if: $CI_PIPELINE_SOURCE == "api"
+
+stages:
+  - test
+  - deploy
+
+test:
+  stage: test
+  script:
+    - python3 --version
+    - git --version
+    - python3 -m unittest discover -s tests -p "test_*.py"
+    - |
+      if command -v node >/dev/null 2>&1; then
+        node --test tests/js/*.test.js
+      else
+        echo "node is not in this image: the browser-side unit tests were skipped"
+      fi
+  rules:
+    # A refresh started by a schedule or by the videos project only rebuilds.
+    - if: $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "pipeline" || $CI_PIPELINE_SOURCE == "trigger"
+      when: never
+    - when: on_success
+
+# GitLab publishes the "public" folder of a job named "pages".
+pages:
+  stage: deploy
+  script:
+    - |
+      if [ -n "$OETUBE_VIDEOS_PROJECT" ]; then
+        python3 builder/fetch_videos.py --dest .oetube-videos
+        python3 builder/build_catalog.py --videos-dir .oetube-videos --out public
+      else
+        echo "OETUBE_VIDEOS_PROJECT is not set: building without GitLab videos"
+        python3 builder/build_catalog.py --out public
+      fi
+  artifacts:
+    paths:
+      - public
+  cache:
+    key: oetube-thumbnails
+    paths:
+      - .oetube-cache
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

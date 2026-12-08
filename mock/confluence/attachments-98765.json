@@ -1,0 +1,196 @@
+{
+ "results": [
+  {
+   "id": "att98801",
+   "type": "attachment",
+   "status": "current",
+   "title": "ai-guild-quarterly-update.webm",
+   "version": {
+    "number": 1,
+    "when": "2026-11-27T16:12:00.000+10:00"
+   },
+   "metadata": {
+    "mediaType": "video/webm",
+    "comment": "",
+    "labels": {
+     "results": [],
+     "start": 0,
+     "limit": 200,
+     "size": 0
+    }
+   },
+   "extensions": {
+    "mediaType": "video/webm",
+    "fileSize": 97134,
+    "comment": ""
+   },
+   "_links": {
+    "download": "/download/attachments/98765/ai-guild-quarterly-update.webm?version=1&modificationDate=1795000000000&api=v2",
+    "webui": "/display/AIG/AI+Guild+recordings?preview=%2F98765%2F98801%2Fai-guild-quarterly-update.webm"
+   }
+  },
+  {
+   "id": "att98802",
+   "type": "attachment",
+   "status": "current",
+   "title": "ai-guild-quarterly-update.jpg",
+   "version": {
+    "number": 1,
+    "when": "2026-11-27T16:13:00.000+10:00"
+   },
+   "metadata": {
+    "mediaType": "image/jpeg",
+    "comment": "",
+    "labels": {
+     "results": [],
+     "start": 0,
+     "limit": 200,
+     "size": 0
+    }
+   },
+   "extensions": {
+    "mediaType": "image/jpeg",
+    "fileSize": 4081,
+    "comment": ""
+   },
+   "_links": {
+    "download": "/download/attachments/98765/ai-guild-quarterly-update.jpg?version=1&modificationDate=1795000000000&api=v2",
+    "webui": "/display/AIG/AI+Guild+recordings?preview=%2F98765%2F98802%2Fai-guild-quarterly-update.jpg"
+   }
+  },
+  {
+   "id": "att98803",
+   "type": "attachment",
+   "status": "current",
+   "title": "model-gateway-onboarding.webm",
+   "version": {
+    "number": 1,
+    "when": "2026-07-02T11:00:00.000+10:00"
+   },
+   "metadata": {
+    "mediaType": "video/webm",
+    "comment": "",
+    "labels": {
+     "results": [],
+     "start": 0,
+     "limit": 200,
+     "size": 0
+    }
+   },
+   "extensions": {
+    "mediaType": "video/webm",
+    "fileSize": 76475,
+    "comment": ""
+   },
+   "_links": {
+    "download": "/download/attachments/98765/model-gateway-onboarding.webm?version=1&modificationDate=1795000000000&api=v2",
+    "webui": "/display/AIG/AI+Guild+recordings?preview=%2F98765%2F98803%2Fmodel-gateway-onboarding.webm"
+   }
+  },
+  {
+   "id": "att98804",
+   "type": "attachment",
+   "status": "current",
+   "title": "model-gateway-onboarding.jpg",
+   "version": {
+    "number": 1,
+    "when": "2026-07-02T11:01:00.000+10:00"
+   },
+   "metadata": {
+    "mediaType": "image/jpeg",
+    "comment": "",
+    "labels": {
+     "results": [],
+     "start": 0,
+     "limit": 200,
+     "size": 0
+    }
+   },
+   "extensions": {
+    "mediaType": "image/jpeg",
+    "fileSize": 5481,
+    "comment": ""
+   },
+   "_links": {
+    "download": "/download/attachments/98765/model-gateway-onboarding.jpg?version=1&modificationDate=1795000000000&api=v2",
+    "webui": "/display/AIG/AI+Guild+recordings?preview=%2F98765%2F98804%2Fmodel-gateway-onboarding.jpg"
+   }
+  },
+  {
+   "id": "att98805",
+   "type": "attachment",
+   "status": "current",
+   "title": "whiteboard-session-embeddings.webm",
+   "version": {
+    "number": 1,
+    "when": "2026-05-19T14:03:00.000+10:00"
+   },
+   "metadata": {
+    "mediaType": "video/webm",
+    "comment": "Rough whiteboard recording; audio starts a few seconds in.",
+    "labels": {
+     "results": [
+      {
+       "prefix": "global",
+       "name": "embeddings",
+       "id": "1000"
+      },
+      {
+       "prefix": "global",
+       "name": "whiteboard",
+       "id": "1001"
+      }
+     ],
+     "start": 0,
+     "limit": 200,
+     "size": 2
+    }
+   },
+   "extensions": {
+    "mediaType": "video/webm",
+    "fileSize": 61397,
+    "comment": "Rough whiteboard recording; audio starts a few seconds in."
+   },
+   "_links": {
+    "download": "/download/attachments/98765/whiteboard-session-embeddings.webm?version=1&modificationDate=1795000000000&api=v2",
+    "webui": "/display/AIG/AI+Guild+recordings?preview=%2F98765%2F98805%2Fwhiteboard-session-embeddings.webm"
+   }
+  },
+  {
+   "id": "att98806",
+   "type": "attachment",
+   "status": "current",
+   "title": "meeting-notes.pdf",
+   "version": {
+    "number": 1,
+    "when": "2026-11-27T16:20:00.000+10:00"
+   },
+   "metadata": {
+    "mediaType": "application/pdf",
+    "comment": "",
+    "labels": {
+     "results": [],
+     "start": 0,
+     "limit": 200,
+     "size": 0
+    }
+   },
+   "extensions": {
+    "mediaType": "application/pdf",
+    "fileSize": 48213,
+    "comment": ""
+   },
+   "_links": {
+    "download": "/download/attachments/98765/meeting-notes.pdf?version=1&modificationDate=1795000000000&api=v2",
+    "webui": "/display/AIG/AI+Guild+recordings?preview=%2F98765%2F98806%2Fmeeting-notes.pdf"
+   }
+  }
+ ],
+ "start": 0,
+ "limit": 100,
+ "size": 6,
+ "_links": {
+  "base": "https://confluence.example/confluence",
+  "context": "/confluence"
+ }
+}

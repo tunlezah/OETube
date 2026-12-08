@@ -1,0 +1,11 @@
+{
+ "meta": {
+  "title": "Building a triage agent",
+  "category": "Agents",
+  "tags": "agents, tool-use",
+  "model": "Atlas-7",
+  "date": "2026-11-30"
+ },
+ "body": "Walkthrough of the agent.\n\n- 00:00 Intro",
+ "warnings": 0
+}

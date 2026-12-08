@@ -1,0 +1,21 @@
+{
+ "id": "98765",
+ "type": "page",
+ "status": "current",
+ "title": "AI Guild recordings",
+ "version": {
+  "number": 7,
+  "when": "2026-12-01T09:30:00.000+10:00"
+ },
+ "body": {
+  "storage": {
+   "value": "<h2>Recordings</h2><p>Videos attached to this page appear in OETube. The table sets their details.</p><table><tbody><tr><th>Video</th><th>Title</th><th>Categories</th><th>Tags</th><th>Model</th><th>Date</th><th>Description</th></tr><tr><td><ac:link><ri:attachment ri:filename=\"ai-guild-quarterly-update.webm\" /></ac:link></td><td>AI guild quarterly update</td><td>Demos &amp; Showcases</td><td><ul><li>guild</li><li>update</li></ul></td><td>Atlas-7, Orion 3</td><td><time datetime=\"2026-11-27\" /></td><td><p>What shipped this quarter and what is next.</p><p>Recorded at the guild meeting.</p></td></tr><tr><td>model-gateway-onboarding.webm</td><td>Getting access to the model gateway</td><td>Infrastructure &amp; Tooling</td><td>onboarding, gateway</td><td>&nbsp;</td><td>2026-07-02</td><td>Step by step: requesting access, keys and quotas.</td></tr></tbody></table>",
+   "representation": "storage"
+  }
+ },
+ "_links": {
+  "webui": "/display/AIG/AI+Guild+recordings",
+  "base": "https://confluence.example/confluence",
+  "context": "/confluence"
+ }
+}

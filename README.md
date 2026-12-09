@@ -12,7 +12,10 @@ project** and, optionally, videos attached to **Confluence pages**.
 - Favourites, Watch later, watch history with resume, and local edits to a
   video's details are kept in the viewer's browser. Power users can export
   all of it to a Markdown file and import it elsewhere.
-- Light, Dark and Geocities themes.
+- A transcript panel on the watch page, read from a Markdown file kept
+  next to the video. Times in it jump the video there, and the line being
+  spoken is marked as it plays.
+- Five themes: Light, Dark, Geocities, Crayon and Hand-drawn.
 - A banner along the top and bottom of every page, with text set per
   deployment.
 - **Runs fully offline.** No CDN, web fonts, package installs or analytics.
@@ -27,6 +30,7 @@ project** and, optionally, videos attached to **Confluence pages**.
    talks/demo.mp4                   attachments + optional table
    talks/demo.md   (details)              │
    talks/demo.jpg  (thumbnail)            │
+   talks/demo.transcript.md               │
           │                               │
           └──────────┐       ┌────────────┘
                      ▼       ▼

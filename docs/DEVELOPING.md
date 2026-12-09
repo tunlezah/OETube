@@ -13,13 +13,18 @@ site/                  the site as served
   sw.js                service worker for OETUBE_MEDIA_DELIVERY=header-proxy
   css/base.css         layout, Light and Dark themes
   css/geocities.css    the Geocities theme
+  css/crayon.css       the Crayon theme
+  css/sketch.css       the Hand-drawn theme
+  assets/hand/         artwork for those two: paper, lines, doodles
   js/app.js            start-up and routing
   js/data.js           loads config.json and catalog.json
   js/store.js          everything kept in the browser
   js/auth.js, pkce.js  GitLab sign-in (authorization code + PKCE)
   js/media.js          turns a catalogue entry into a playable source
   js/search.js         search, filters, sorting
-  js/markdown.js       safe Markdown rendering for descriptions
+  js/markdown.js       safe Markdown rendering for descriptions and transcripts
+  js/transcript.js     finds, reads and tidies a video's transcript
+  js/fx.js             SVG filters that make lines look hand-drawn
   js/frontmatter.js    the details-file format (same rules as the builder)
   js/profile.js        Markdown profile export and import
   js/ui/               header and navigation, pages, player, dialogs
@@ -119,7 +124,8 @@ diagnostics page. They are skipped where Playwright is not installed.
     "title": "…", "categories": ["agents"], "tags": [], "models": [],
     "date": "2026-11", "description": "Markdown", "duration": 1110,
     "size": null, "thumb": "thumbs/0123456789abcdef.jpg",
-    "media": { "type": "gitlab", "path": "agents/demo.mp4", "ref": "main", "mime": "video/mp4" }
+    "media": { "type": "gitlab", "path": "agents/demo.mp4", "ref": "main", "mime": "video/mp4" },
+    "transcript": { "type": "gitlab", "path": "agents/demo.transcript.md", "ref": "main" }
   }],
   "build": { "warnings": [], "warningCount": 0, "sources": { "gitlab": 1, "confluence": 0 } }
 }
@@ -129,8 +135,35 @@ diagnostics page. They are skipped where Playwright is not installed.
 or `file` (`url`; demo builds only). Video IDs are `gl:<path or id>` and
 `cf:<pageId>:<file name or id>`.
 
+`transcript` is `null` when the video has no `<name>.transcript.md` beside
+it. Otherwise it says where the browser reads the text from: `gitlab`
+(`path`, `ref`; fetched with the viewer's token in a header) or `file`
+(`url` inside the site; demo builds and `OETUBE_TRANSCRIPTS=site`).
+
 `config.json` holds the non-secret settings: GitLab address, videos project,
-application ID, delivery mode, Confluence address, default theme.
+application ID, delivery mode, Confluence address, where transcripts are
+read from, default theme.
+
+## Themes
+
+A theme is a set of colour and shape variables under
+`html[data-theme="<id>"]`, plus whatever overrides it wants. Adding one
+touches several places, and `tests/test_build.py` fails if one is missed:
+
+- `site/css/<id>.css`, linked from `index.html` and `probe.html`;
+- `THEMES` in `builder/oetube/site.py`;
+- the list in `site/js/theme-init.js` (which runs before first paint);
+- `THEME_CYCLE`, labels and icons in `site/js/ui/shell.js`;
+- `THEMES` in `site/js/ui/settings.js` and in `site/js/profile.js`;
+- a swatch, `.theme-card-<id>`, in `base.css`.
+
+Leave the banners alone in every theme. Crayon and Hand-drawn get their
+wobble from the SVG filters that `site/js/fx.js` adds to the page (referred
+to from CSS as `url(#fx-pencil)` and so on) and from the artwork in
+`site/assets/hand/`. No fonts are shipped: their font stacks name
+hand-lettered faces that Windows and macOS already have and end in
+`cursive`, so on a machine with none of them the text falls back to that
+browser's default cursive face.
 
 ## What the browser stores
 

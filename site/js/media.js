@@ -20,11 +20,16 @@ export function gitlabRawUrl(gitlab, media) {
     + `${encodeURIComponent(media.path)}/raw?ref=${encodeURIComponent(media.ref || 'HEAD')}&lfs=true`;
 }
 
+/** The page for one file of the videos project in GitLab's own interface. */
+export function gitlabBlobUrl(gitlab, path, ref) {
+  return `${gitlab.url}/${encodePath(gitlab.project)}/-/blob/${encodePath(ref || 'HEAD')}/${encodePath(path)}`;
+}
+
 /** Where the viewer can see the original file in GitLab or Confluence. */
 export function sourceUrl(config, video) {
   const media = video.media;
   if (media.type === 'gitlab' && config.gitlab.url && config.gitlab.project) {
-    return `${config.gitlab.url}/${encodePath(config.gitlab.project)}/-/blob/${encodePath(media.ref || 'HEAD')}/${encodePath(media.path)}`;
+    return gitlabBlobUrl(config.gitlab, media.path, media.ref);
   }
   if (media.type === 'confluence' && config.confluence.url) {
     return `${config.confluence.url}/pages/viewpage.action?pageId=${encodeURIComponent(media.pageId)}`;

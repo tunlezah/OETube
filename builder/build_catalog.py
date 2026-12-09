@@ -32,6 +32,7 @@ from oetube import __version__, categories, frontmatter, meta, site, source_conf
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MAX_REPORTED_WARNINGS = 200
+MAX_TRANSCRIPT_BYTES = 2 * 1024 * 1024
 
 
 class Report:
@@ -88,6 +89,7 @@ def _video(video_id: str, source: str, fields: Dict[str, Any], index, where: str
         "duration": fields.get("duration"),
         "size": None,
         "thumb": None,
+        "transcript": None,
         "media": {},
     }
 
@@ -100,7 +102,38 @@ def _bake(source: Path, out_dir: Path, video_id: str) -> str:
     return "media/" + name
 
 
-def build_repo_videos(args, env, index, report: Report, out_dir: Path, work_dir: Path) -> List[Dict[str, Any]]:
+def _transcript(listing, transcript_file, video_id: str, ref: str, in_site: bool, out_dir: Path, report: Report) -> Optional[Dict[str, Any]]:
+    """Where the viewer's browser will read this video's transcript from."""
+    where = transcript_file.path
+    if transcript_file.size == 0:
+        report.warn(where, "the transcript is empty; ignored")
+        return None
+    if transcript_file.size is not None and transcript_file.size > MAX_TRANSCRIPT_BYTES:
+        report.warn(where, "the transcript is over 2 MB; left out")
+        return None
+    if not in_site:
+        # Read from the videos project when the page is viewed, with the
+        # viewer's own GitLab access, exactly like the video itself.
+        return {"type": "gitlab", "path": transcript_file.path, "ref": ref}
+    text = source_repo.read_text(listing, transcript_file)
+    if text is None:
+        report.warn(where, "the transcript could not be read (is it stored in LFS?); left out")
+        return None
+    data = text.encode("utf-8")
+    if not text.strip():
+        report.warn(where, "the transcript is empty; ignored")
+        return None
+    if len(data) > MAX_TRANSCRIPT_BYTES:
+        report.warn(where, "the transcript is over 2 MB; left out")
+        return None
+    folder = out_dir / "transcripts"
+    folder.mkdir(parents=True, exist_ok=True)
+    name = thumbs.stable_name(video_id, ".md")
+    (folder / name).write_bytes(data)
+    return {"type": "file", "url": "transcripts/" + name}
+
+
+def build_repo_videos(args, env, index, report: Report, out_dir: Path, work_dir: Path, transcripts: str = "gitlab") -> List[Dict[str, Any]]:
     root = Path(args.videos_dir).resolve()
     if not root.is_dir():
         report.error("videos directory %s does not exist" % root)
@@ -185,6 +218,10 @@ def build_repo_videos(args, env, index, report: Report, out_dir: Path, work_dir:
                 name = thumbs.stable_name(video_id, ".jpg")
                 shutil.copyfile(str(frame), str(out_dir / "thumbs" / name))
                 video["thumb"] = "thumbs/" + name
+
+        if record["transcript"] is not None:
+            in_site = args.bake_media or transcripts == "site"
+            video["transcript"] = _transcript(listing, record["transcript"], video_id, ref, in_site, out_dir, report)
 
         if args.bake_media:
             if local_video is None:
@@ -333,7 +370,7 @@ def main(argv: Optional[List[str]] = None, environ: Optional[Dict[str, str]] = N
     videos: List[Dict[str, Any]] = []
     with tempfile.TemporaryDirectory(prefix="oetube-") as work:
         if args.videos_dir:
-            videos += build_repo_videos(args, env, index, report, out_dir, Path(work))
+            videos += build_repo_videos(args, env, index, report, out_dir, Path(work), str(config["transcripts"]))
         videos += build_confluence_videos(args, env, index, report, out_dir)
 
     unique: Dict[str, Dict[str, Any]] = {}

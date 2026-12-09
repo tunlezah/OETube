@@ -9,6 +9,7 @@ import { icon, logoMark } from './icons.js';
 import { loadCatalog, loadConfig } from './data.js';
 import { createAuth } from './auth.js';
 import { gitlabRawUrl, resolveMedia } from './media.js';
+import { installEffects } from './fx.js';
 
 const TIMEOUT_MS = 20000;
 const DOWNLOAD_TEST_LIMIT = 64 * 1024 * 1024;
@@ -125,6 +126,7 @@ function describePlay(test) {
 
 async function boot() {
   const main = document.getElementById('main');
+  installEffects();
   const [config, loaded] = await Promise.all([loadConfig(), loadCatalog()]);
   const auth = createAuth(config);
   const gitlab = config.gitlab;
@@ -202,7 +204,7 @@ async function boot() {
         signal: abort.signal,
       });
     } catch (error) {
-      return { state: 'fail', cors: false, detail: 'The browser could not read from the GitLab API from this site. Either GitLab is unreachable, or it does not allow cross-origin reads (CORS). The header proxy and download modes need this; the token-in-address mode does not.' };
+      return { state: 'fail', cors: false, detail: 'The browser could not read from the GitLab API from this site. Either GitLab is unreachable, or it does not allow cross-origin reads (CORS). The header proxy and download modes need this, and so do transcripts (unless OETUBE_TRANSCRIPTS=site); the token-in-address mode does not.' };
     }
     if (response.status === 401 || response.status === 403) {
       abort.abort();

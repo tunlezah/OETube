@@ -68,6 +68,20 @@ class DemoBuild(BuildCase):
             if video["thumb"]:
                 self.assertTrue((self.out / video["thumb"]).is_file())
 
+        # Transcripts sit next to three of the sample videos; the demo copies
+        # them into the site, and every other video has none.
+        with_transcript = {video["id"]: video["transcript"] for video in catalogue["videos"] if video["transcript"]}
+        self.assertEqual(sorted(with_transcript), [
+            "gl:agents/2026-11-24_triage-agent-tool-use.webm",
+            "gl:rag/rag-over-a-messy-wiki.webm",
+            "gl:security/red-teaming-internal-chatbot.webm",
+        ])
+        for transcript in with_transcript.values():
+            self.assertEqual(transcript["type"], "file")
+            self.assertTrue((self.out / transcript["url"]).is_file())
+        copied = (self.out / with_transcript["gl:agents/2026-11-24_triage-agent-tool-use.webm"]["url"]).read_text("utf-8")
+        self.assertIn("00:06 **Mira:**", copied)
+
         for page in ("index.html", "probe.html"):
             text = (self.out / page).read_text("utf-8")
             self.assertEqual(text.count("DEMO — SAMPLE DATA ONLY"), 2, page)
@@ -153,6 +167,67 @@ class Settings(BuildCase):
         self.assertEqual(kinds, {"gitlab", "confluence"})
         self.assertFalse((self.out / "media").exists(), "videos are not copied into a real site")
 
+        # Transcripts stay in the videos project too: the catalogue only says
+        # where each one is, and the viewer's own GitLab access reads it.
+        self.assertEqual(config["transcripts"], "gitlab")
+        videos = {video["id"]: video for video in catalogue["videos"]}
+        self.assertEqual(videos["gl:agents/2026-11-24_triage-agent-tool-use.webm"]["transcript"],
+                         {"type": "gitlab", "path": "agents/2026-11-24_triage-agent-tool-use.transcript.md", "ref": "HEAD"})
+        self.assertIsNone(videos["gl:evals/evals-before-prompts.webm"]["transcript"])
+        self.assertIsNone(videos["cf:98765:ai-guild-quarterly-update.webm"]["transcript"])
+        self.assertFalse((self.out / "transcripts").exists())
+        self.assertNotIn(b"So here is the tool loop", everything)
+
+    def test_transcripts_can_be_copied_into_the_site(self):
+        code, _, err = self.build(OETUBE_TRANSCRIPTS="site")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads((self.out / "config.json").read_text("utf-8"))["transcripts"], "site")
+        videos = {video["id"]: video for video in json.loads((self.out / "catalog.json").read_text("utf-8"))["videos"]}
+        transcript = videos["gl:agents/2026-11-24_triage-agent-tool-use.webm"]["transcript"]
+        self.assertEqual(transcript["type"], "file")
+        self.assertIn("So here is the tool loop", (self.out / transcript["url"]).read_text("utf-8"))
+        self.assertEqual(videos["gl:agents/2026-11-24_triage-agent-tool-use.webm"]["media"]["type"], "gitlab")
+        self.assertEqual(len(list((self.out / "transcripts").iterdir())), 3)
+
+    def test_empty_and_oversized_transcripts_are_left_out(self):
+        videos_dir = self.tmp / "videos"
+        videos_dir.mkdir()
+        for name in ("empty", "huge", "fine"):
+            (videos_dir / (name + ".mp4")).write_bytes(b"video")
+        (videos_dir / "empty.transcript.md").write_text("", "utf-8")
+        (videos_dir / "huge.transcript.md").write_text("word " * 500000, "utf-8")
+        (videos_dir / "fine.transcript.md").write_text("00:00 Hello\n", "utf-8")
+        for mode in ("gitlab", "site"):
+            env = dict(self.ENV, OETUBE_TRANSCRIPTS=mode, OETUBE_CONFLUENCE_URL="")
+            code, out, err = run_build(self.args("--videos-dir", str(videos_dir)), env)
+            self.assertEqual(code, 0, err)
+            self.assertIn("empty.transcript.md: the transcript is empty", out)
+            self.assertIn("huge.transcript.md: the transcript is over 2 MB", out)
+            videos = {video["id"]: video for video in json.loads((self.out / "catalog.json").read_text("utf-8"))["videos"]}
+            self.assertIsNone(videos["gl:empty.mp4"]["transcript"], mode)
+            self.assertIsNone(videos["gl:huge.mp4"]["transcript"], mode)
+            self.assertEqual(videos["gl:fine.mp4"]["transcript"]["type"], "gitlab" if mode == "gitlab" else "file")
+
+    def test_every_theme_is_known_to_the_builder_and_the_pages(self):
+        self.assertEqual(site.THEMES, ("system", "light", "dark", "geocities", "crayon", "sketch"))
+        scripts = {name: (ROOT / "site" / "js" / name).read_text("utf-8")
+                   for name in ("theme-init.js", "profile.js", "ui/shell.js", "ui/settings.js")}
+        pages = [(ROOT / "site" / name).read_text("utf-8") for name in ("index.html", "probe.html")]
+        for theme in site.THEMES:
+            code, _, err = self.build(OETUBE_DEFAULT_THEME=theme)
+            self.assertEqual(code, 0, err)
+            self.assertIn('data-default-theme="%s"' % theme, (self.out / "probe.html").read_text("utf-8"))
+            if theme == "system":
+                continue
+            for name, text in scripts.items():
+                self.assertIn("'%s'" % theme, text, "%s does not know the %s theme" % (name, theme))
+            self.assertIn(".theme-card-%s " % theme, (ROOT / "site" / "css" / "base.css").read_text("utf-8"))
+            if theme not in ("light", "dark"):
+                sheet = ROOT / "site" / "css" / (theme + ".css")
+                self.assertIn('html[data-theme="%s"]' % theme, sheet.read_text("utf-8"))
+                for page in pages:
+                    self.assertIn('href="css/%s.css"' % theme, page)
+
     def test_bad_values_fail_the_build(self):
         code, _, err = self.build(OETUBE_MEDIA_DELIVERY="carrier-pigeon")
         self.assertEqual(code, 1)
@@ -160,6 +235,12 @@ class Settings(BuildCase):
         code, _, err = self.build(OETUBE_EXTRA_MEDIA_HOSTS="objects.corp.example/path")
         self.assertEqual(code, 1)
         self.assertIn("OETUBE_EXTRA_MEDIA_HOSTS", err)
+        code, _, err = self.build(OETUBE_TRANSCRIPTS="everywhere")
+        self.assertEqual(code, 1)
+        self.assertIn("OETUBE_TRANSCRIPTS must be one of gitlab, site", err)
+        code, _, err = self.build(OETUBE_DEFAULT_THEME="watercolour")
+        self.assertEqual(code, 1)
+        self.assertIn("OETUBE_DEFAULT_THEME must be one of", err)
 
     def test_missing_sign_in_settings_warn_and_strict_mode_fails(self):
         code, out, _ = self.build(OETUBE_OAUTH_APP_ID="")

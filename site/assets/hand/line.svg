@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="8" viewBox="0 0 360 8" fill="none" stroke="#2b2b33" stroke-linecap="round">
+  <!-- A ruled pencil line that was not quite ruled. Repeats sideways. -->
+  <path d="M0 4.2C30 2.6 58 5.3 92 4.1S150 2.9 184 4.3S250 5.4 282 3.8S336 3.3 360 4.2" stroke-width="1.7"/>
+  <path d="M0 5.3C44 4.5 80 6.1 130 5.2S210 4.4 262 5.5S330 5.9 360 5.3" stroke-width="0.7" opacity="0.45"/>
+</svg>

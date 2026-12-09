@@ -7,9 +7,9 @@ import { icon, logoMark } from '../icons.js';
 import * as store from '../store.js';
 import { href, navigate, parseHash, watchHref } from '../router.js';
 
-const THEME_CYCLE = ['light', 'dark', 'geocities'];
-const THEME_LABELS = { light: 'Light', dark: 'Dark', geocities: 'Geocities', system: 'System' };
-const THEME_ICONS = { light: 'sun', dark: 'moon', geocities: 'sparkle' };
+const THEME_CYCLE = ['light', 'dark', 'geocities', 'crayon', 'sketch'];
+const THEME_LABELS = { light: 'Light', dark: 'Dark', geocities: 'Geocities', crayon: 'Crayon', sketch: 'Hand-drawn', system: 'System' };
+const THEME_ICONS = { light: 'sun', dark: 'moon', geocities: 'sparkle', crayon: 'crayon', sketch: 'scribble' };
 const WIDE = '(min-width: 1101px)';
 
 export function resolvedTheme(ctx) {
@@ -179,7 +179,9 @@ export function createShell(ctx) {
         navItem('Settings', 'settings', href('settings'), name === 'settings')),
       h('div', { class: 'nav-foot' },
         ctx.catalog.generatedAt ? `Catalogue updated ${fmtDateTime(ctx.catalog.generatedAt)}` : 'Catalogue not built yet'),
-      geocitiesExtras());
+      geocitiesExtras(),
+      // A drawing at the foot of the list; only the hand-drawn themes show it.
+      h('div', { class: 'nav-doodle', 'aria-hidden': 'true' }));
   }
 
   // ---- wiring ------------------------------------------------------------

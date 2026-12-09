@@ -14,9 +14,12 @@ import urllib.parse
 from pathlib import Path
 from typing import Dict, List, Mapping
 
-THEMES = ("system", "light", "dark", "geocities")
+THEMES = ("system", "light", "dark", "geocities", "crayon", "sketch")
 DELIVERY_MODES = ("query-token", "header-proxy", "download")
 TOKEN_STORAGE = ("session", "local")
+# Where the viewer's browser reads a transcript from: the videos project
+# (with the viewer's own GitLab access) or a copy made inside this site.
+TRANSCRIPT_MODES = ("gitlab", "site")
 DEFAULT_BANNER = "Set OETUBE_BANNER_TEXT to configure this banner"
 
 # Files whose text is checked for references to other hosts.
@@ -72,6 +75,7 @@ def client_config(env: Mapping[str, str], build_time: str, problems: List[str]) 
             "tokenStorage": _choice(env, "OETUBE_TOKEN_STORAGE", TOKEN_STORAGE, "session", problems),
         },
         "confluence": {"url": confluence_url},
+        "transcripts": _choice(env, "OETUBE_TRANSCRIPTS", TRANSCRIPT_MODES, "gitlab", problems),
         "extraMediaHosts": extra_hosts,
         "build": {
             "time": build_time,

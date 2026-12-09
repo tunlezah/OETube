@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="150" viewBox="0 0 216 150" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A child's drawing for the foot of the navigation in the Crayon theme. -->
+  <filter id="wax" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.9 4.3" result="h"/>
+    <feComposite in="SourceGraphic" in2="h" operator="in" result="w"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3" result="d"/>
+    <feDisplacementMap in="w" in2="d" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <g filter="url(#wax)">
+    <!-- sun -->
+    <circle cx="168" cy="38" r="17" fill="#ffca3a" stroke="#f77f00" stroke-width="4"/>
+    <path d="M168 8v-6M168 74v-7M138 38h-7M205 38h-7M147 17l-5-5M194 64l-5-5M147 59l-5 5M194 12l-5 5" stroke="#f77f00" stroke-width="4.5"/>
+    <!-- cloud -->
+    <path d="M30 44c-9 0-13-12-3-15c0-12 17-14 21-4c9-6 20 2 15 11c8 3 5 13-4 12z" fill="#ffffff" stroke="#1d7fe0" stroke-width="3.5"/>
+    <!-- house -->
+    <path d="M58 132V96h44v36z" fill="#ff6fae" stroke="#33261c" stroke-width="3.5"/>
+    <path d="M52 98l28-24l28 24z" fill="#e63946" stroke="#33261c" stroke-width="3.5"/>
+    <path d="M74 132v-18h12v18" fill="#7a4a21" stroke="#33261c" stroke-width="3"/>
+    <!-- flower -->
+    <path d="M150 132c0-14 1-24 3-34" stroke="#2f9e44" stroke-width="4"/>
+    <path d="M151 118c-8-1-12-6-12-11c7 0 11 4 12 11z" fill="#43aa3b" stroke="#2f9e44" stroke-width="2.5"/>
+    <circle cx="146" cy="92" r="6.5" fill="#8338ec"/><circle cx="160" cy="92" r="6.5" fill="#8338ec"/>
+    <circle cx="153" cy="85" r="6.5" fill="#8338ec"/><circle cx="153" cy="99" r="6.5" fill="#8338ec"/>
+    <circle cx="153" cy="92" r="4.5" fill="#ffca3a"/>
+    <!-- grass -->
+    <path d="M6 136l5-13l5 12l5-15l5 15l5-12l5 13l6-14l5 13l5-12l5 12l5-14l5 15l6-13l5 12l5-13l5 13l5-15l6 15l5-12l5 12l5-14l5 14l6-13l5 13l5-12l5 12l5-14l6 14l5-12l5 12l5-13l5 13l5-12l5 12l5-13l4 13" stroke="#43aa3b" stroke-width="4.5"/>
+    <path d="M4 140h208" stroke="#2f9e44" stroke-width="5"/>
+  </g>
+</svg>

@@ -132,7 +132,7 @@ async function playAndSeek(page) {
 }
 
 async function signInFromWatch(page) {
-  await page.getByRole('button', { name: 'Sign in with GitLab' }).click();
+  await page.locator('.player-message').getByRole('button', { name: 'Sign in with GitLab' }).click();
   await page.waitForSelector('#authorize');
   await page.click('#authorize');
   await page.waitForSelector('video.player-video');
@@ -152,11 +152,20 @@ async function scenarioDelivery(browser, work, mode) {
   await page.goto(watchUrl(site, GITLAB_VIDEO));
   await page.waitForSelector('.player-message:not([hidden])');
   check((await page.locator('.player-message').innerText()).includes('Sign in to play'), 'a GitLab video asks for sign-in first');
+  check(await page.locator('.transcript').getAttribute('data-state') === 'locked' && !requests.some((url) => url.includes('.transcript.md')),
+    'and its transcript is not fetched until then');
 
   await signInFromWatch(page);
   check(page.url().includes('#/watch/') && !page.url().includes('code='), 'returns to the same video with the one-time code removed from the address', page.url());
   const state = await playAndSeek(page);
   check(state.error === 0 && state.time >= state.duration * 0.69, 'the video plays and seeks', JSON.stringify(state));
+
+  // The transcript is a file next to the video, read with the same sign-in.
+  await page.waitForSelector('.transcript[data-state="ready"]');
+  const transcriptRequests = requests.filter((url) => url.includes('.transcript.md'));
+  check(await page.locator('.transcript .cue').count() === 8, 'the transcript next to the video is read from GitLab', `${await page.locator('.transcript .cue').count()} lines`);
+  check(transcriptRequests.length > 0 && transcriptRequests.every((url) => url.startsWith(mock) && !url.includes('access_token=')),
+    'with the token in a header, whatever the delivery mode', transcriptRequests[0]);
 
   const mediaRequests = requests.filter((url) => url.startsWith(mock) && url.includes('/repository/files/'));
   if (mode === 'query-token') {
@@ -230,7 +239,7 @@ async function scenarioEdges(browser, work) {
   const { context, page } = await newPage(browser);
 
   await page.goto(watchUrl(site, GITLAB_VIDEO));
-  await page.getByRole('button', { name: 'Sign in with GitLab' }).click();
+  await page.locator('.player-message').getByRole('button', { name: 'Sign in with GitLab' }).click();
   await page.waitForSelector('#deny');
   await page.click('#deny');
   await page.waitForSelector('.toast');
@@ -301,8 +310,48 @@ async function scenarioLocal(browser, work) {
   await page.keyboard.press('f');
   await page.waitForFunction(() => !document.documentElement.classList.contains('player-fs'));
 
+  // Transcripts: a Markdown file next to the video.
+  await page.goto(watchUrl(site, GITLAB_VIDEO));
+  await page.waitForSelector('.transcript[data-state="ready"]');
+  check(await page.locator('.transcript .cue').count() === 8, 'a transcript next to the video is shown on its page');
+  await page.locator('video.player-video').evaluate((video) => { video.muted = true; });
+  await page.locator('.transcript .cue .timestamp', { hasText: '00:12' }).click();
+  await page.waitForFunction(() => { const v = document.querySelector('video.player-video'); return !v.seeking && v.currentTime >= 12; }, null, { timeout: 15000 });
+  await page.waitForSelector('.transcript .cue.is-current');
+  const spoken = await page.locator('.transcript .cue.is-current').innerText();
+  check(/^00:1[257]/.test(spoken), 'clicking a time in it jumps the video there and marks the line being spoken', spoken.slice(0, 40));
+  await page.locator('video.player-video').evaluate((video) => video.pause());
+
+  await page.goto(watchUrl(site, 'gl:rag/rag-over-a-messy-wiki.webm'));
+  await page.waitForSelector('.transcript[data-state="ready"]');
+  check(await page.locator('.transcript .cue').count() === 0 && await page.locator('.transcript-text p').count() === 4 && await page.locator('.transcript-follow').count() === 0,
+    'a transcript without times is shown as plain paragraphs');
+  check(await page.locator('.desc .markdown strong').innerText() === 'inconsistent structure', 'bold text in a description is drawn (it used to freeze the page)');
+
+  await page.goto(watchUrl(site, 'gl:evals/evals-before-prompts.webm'));
+  await page.waitForSelector('.transcript[data-state="none"]');
+  check((await page.locator('.transcript').innerText()).includes('No transcript is available for this video.'), 'a video without a transcript says so');
+  await page.goto(watchUrl(site, CONFLUENCE_VIDEO));
+  await page.waitForSelector('.transcript[data-state="none"]');
+  check(true, 'and so does a video from Confluence');
+  await page.locator('video.player-video').evaluate((video) => video.pause());
+
   // Theme choice survives a reload.
   await page.goto(`${site}#/settings`);
+  for (const [id, label] of [['crayon', 'Crayon'], ['sketch', 'Hand-drawn']]) {
+    await page.locator(`.theme-card-${id}`).click();
+    const applied = await page.evaluate(() => ({
+      theme: document.documentElement.dataset.theme,
+      paper: getComputedStyle(document.body).backgroundImage,
+      filters: [...document.querySelectorAll('#fx-defs filter')].map((filter) => filter.id).join(' '),
+      doodle: getComputedStyle(document.querySelector('.nav-doodle')).display,
+      banner: getComputedStyle(document.querySelector('.banner-top')).backgroundColor,
+      bannerFont: getComputedStyle(document.querySelector('.banner-top')).fontFamily,
+    }));
+    check(applied.theme === id && applied.paper !== 'none' && applied.doodle === 'block' && applied.filters === 'fx-pencil fx-pencil-fine fx-crayon',
+      `the ${label} theme can be chosen and draws its paper`, JSON.stringify(applied));
+    check(applied.banner === 'rgb(164, 38, 44)' && applied.bannerFont.startsWith('system-ui'), 'and leaves the banners exactly as they are', JSON.stringify(applied));
+  }
   await page.locator('.theme-card-geocities').click();
   check(await theme() === 'geocities', 'the Geocities theme can be chosen');
   await page.reload();

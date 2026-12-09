@@ -34,10 +34,14 @@ class DirectorySource(unittest.TestCase):
         with_sidecar = records["agents/2026-11-24_triage-agent-tool-use.webm"]
         self.assertIn("Building a triage agent", with_sidecar["sidecar_text"])
         self.assertTrue(with_sidecar["thumb"].path.endswith(".jpg"))
+        self.assertEqual(with_sidecar["sidecar"].path, "agents/2026-11-24_triage-agent-tool-use.md")
+        self.assertEqual(with_sidecar["transcript"].path, "agents/2026-11-24_triage-agent-tool-use.transcript.md")
         bare = records["2026-11-14_lightning-demos-november.webm"]
         self.assertIsNone(bare["sidecar"])
         self.assertIsNone(bare["thumb"])
+        self.assertIsNone(bare["transcript"])
         self.assertNotIn("README.md", records)
+        self.assertEqual(sum(1 for r in records.values() if r["transcript"]), 3)
 
     def test_subdir_and_name_matching(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -48,12 +52,19 @@ class DirectorySource(unittest.TestCase):
             (root / "a" / "Demo.MP4").write_bytes(b"x" * 10)
             (root / "a" / "demo.md").write_text("---\ntitle: T\n---\n", "utf-8")
             (root / "a" / "Demo.MP4.png").write_bytes(b"png")
+            (root / "a" / "demo.transcript.md").write_text("00:00 Hello\n", "utf-8")
             (root / "b" / "other.webm").write_bytes(b"y")
+            (root / "b" / "other.webm.transcript.md").write_text("Words\n", "utf-8")
             (root / ".hidden" / "secret.mp4").write_bytes(b"z")
             records = source_repo.collect_videos(source_repo.scan(root))
             self.assertEqual([r["path"] for r in records], ["a/Demo.MP4", "b/other.webm"])
             self.assertEqual(records[0]["sidecar"].path, "a/demo.md")
             self.assertEqual(records[0]["thumb"].path, "a/Demo.MP4.png")
+            # A transcript is matched by name, whatever the letter case, and
+            # is never mistaken for the details file.
+            self.assertEqual(records[0]["transcript"].path, "a/demo.transcript.md")
+            self.assertEqual(records[1]["transcript"].path, "b/other.webm.transcript.md")
+            self.assertIsNone(records[1]["sidecar"])
             only_b = source_repo.collect_videos(source_repo.scan(root, "b/"))
             self.assertEqual([r["path"] for r in only_b], ["b/other.webm"])
 
@@ -84,6 +95,7 @@ class GitSource(unittest.TestCase):
         (self.src / "talks" / "demo.mp4").write_bytes(os.urandom(300 * 1024))
         (self.src / "talks" / "demo.md").write_text("---\ntitle: Demo talk\n---\nBody\n", "utf-8")
         (self.src / "talks" / "demo.jpg").write_bytes(b"\xff\xd8jpeg")
+        (self.src / "talks" / "demo.transcript.md").write_text("00:00 Welcome\n", "utf-8")
         git(self.src, "add", "-A")
         git(self.src, "commit", "-q", "-m", "first", date="2026-03-04T10:00:00+00:00")
         (self.src / "late.webm").write_bytes(os.urandom(200 * 1024))
@@ -100,6 +112,7 @@ class GitSource(unittest.TestCase):
 
         self.assertTrue((dest / "talks" / "demo.md").is_file())
         self.assertTrue((dest / "talks" / "demo.jpg").is_file())
+        self.assertTrue((dest / "talks" / "demo.transcript.md").is_file())
         self.assertFalse((dest / "talks" / "demo.mp4").exists())
         self.assertFalse((dest / "late.webm").exists())
 
@@ -112,6 +125,8 @@ class GitSource(unittest.TestCase):
         self.assertEqual(records["late.webm"]["date"], "2026-05-06")
         self.assertIn("Demo talk", records["talks/demo.mp4"]["sidecar_text"])
         self.assertEqual(records["talks/demo.mp4"]["thumb"].path, "talks/demo.jpg")
+        self.assertEqual(records["talks/demo.mp4"]["transcript"].path, "talks/demo.transcript.md")
+        self.assertIsNone(records["late.webm"]["transcript"])
 
         missing = subprocess.run(
             ["git", "-C", str(dest), "rev-list", "--objects", "--missing=print", "HEAD"],

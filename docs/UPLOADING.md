@@ -15,6 +15,7 @@ agents/
   2026-11-24_triage-agent-tool-use.mp4     the video
   2026-11-24_triage-agent-tool-use.md      its details (optional)
   2026-11-24_triage-agent-tool-use.jpg     its thumbnail (optional)
+  2026-11-24_triage-agent-tool-use.transcript.md     its transcript (optional)
 ```
 
 With no details file, the title comes from the file name
@@ -84,6 +85,39 @@ A `.jpg`, `.png`, `.webp` or `.gif` with the same name as the video, up to
 5 MB. 1280×720 is plenty. Without one, OETube draws a coloured tile with the
 title (or grabs a frame, if your maintainer switched that on).
 
+### Transcripts
+
+A Markdown file with the same name as the video and `.transcript.md` on the
+end (`demo.transcript.md`, or `demo.mp4.transcript.md`, for `demo.mp4`). The
+watch page shows it in a "Transcript" box under the description. A video
+without one shows "No transcript is available for this video."
+
+Write it however suits the recording: plain paragraphs, headings, speaker
+names in bold. If a line starts with a time, the time becomes a link that
+jumps the video there, and the line being spoken is marked while the video
+plays:
+
+```
+00:00 **Mira:** Thanks for joining. Today I'm walking through the agent.
+00:42 **Dev:** How many tool calls does it usually make?
+[00:01:05] Brackets and hours:minutes:seconds work too.
+```
+
+- Times are written `m:ss`, `mm:ss` or `h:mm:ss`. Fractions of a second
+  (`00:01:05.250`, as speech-to-text tools write them) are accepted and
+  dropped.
+- Every line that starts with a time gets a line of its own on the page; no
+  blank lines are needed between them.
+- A transcript with no times at all is simply shown as text.
+- Keep it under 2 MB, and keep it an ordinary file, not LFS.
+- Videos attached to Confluence pages do not have transcripts.
+
+A new transcript shows up, like a new video, after the next pipeline run.
+After that, edits to it show straight away: the text is read from the
+videos project each time someone opens the video, with their own GitLab
+sign-in. (If your maintainer set `OETUBE_TRANSCRIPTS=site`, transcripts are
+copied into the site instead, and every edit needs a pipeline run.)
+
 ### File formats and large files
 
 - Use **MP4 (H.264 video, AAC audio)** or **WebM**. Those play in every
@@ -96,8 +130,8 @@ title (or grabs a frame, if your maintainer switched that on).
   (`git lfs track "*.mp4" "*.webm"`, commit the `.gitattributes` file it
   writes, then add videos as usual). Large files in plain git make the
   project slow to work with, and on many GitLab versions viewers cannot jump
-  ahead in them until that part has downloaded. Keep details files and
-  thumbnails as ordinary files, not LFS.
+  ahead in them until that part has downloaded. Keep details files,
+  transcripts and thumbnails as ordinary files, not LFS.
 - A few hundred megabytes per video is comfortable. For longer recordings,
   lower the resolution or bitrate rather than uploading the raw capture.
 

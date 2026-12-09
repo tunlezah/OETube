@@ -1,4 +1,4 @@
-"""Find videos, sidecars and thumbnails in the videos project.
+"""Find videos, sidecars, transcripts and thumbnails in the videos project.
 
 Two modes, chosen automatically:
 
@@ -28,6 +28,8 @@ VIDEO_TYPES = {
 # Formats browsers commonly refuse to play; listed, with a warning.
 RISKY_VIDEO_TYPES = (".mov", ".mkv")
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
+# A transcript is a Markdown file next to the video: talk.mp4 -> talk.transcript.md
+TRANSCRIPT_SUFFIX = ".transcript.md"
 
 # The first line of a Git LFS pointer file (prefix only).
 LFS_POINTER_PREFIX = b"version https://git-lfs."
@@ -194,7 +196,7 @@ def _sibling(listing: Listing, lower_index: Dict[str, str], candidates: List[str
 
 
 def collect_videos(listing: Listing) -> List[Dict[str, object]]:
-    """One record per video file, with its sidecar text and thumbnail file if any."""
+    """One record per video file, with its sidecar text, transcript and thumbnail file if any."""
     lower_index = {path.lower(): path for path in listing.files}
     records: List[Dict[str, object]] = []
     for path in sorted(listing.files):
@@ -204,6 +206,7 @@ def collect_videos(listing: Listing) -> List[Dict[str, object]]:
             continue
         repo_file = listing.files[path]
         sidecar = _sibling(listing, lower_index, [stem + ".md", path + ".md"])
+        transcript = _sibling(listing, lower_index, [stem + TRANSCRIPT_SUFFIX, path + TRANSCRIPT_SUFFIX])
         thumb = _sibling(
             listing,
             lower_index,
@@ -218,6 +221,7 @@ def collect_videos(listing: Listing) -> List[Dict[str, object]]:
                 "sidecar": sidecar,
                 "sidecar_text": read_text(listing, sidecar) if sidecar else None,
                 "thumb": thumb,
+                "transcript": transcript,
                 "date": listing.dates.get(path),
             }
         )

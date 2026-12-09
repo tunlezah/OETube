@@ -28,9 +28,9 @@ function link(url, children) {
 function inline(text, options, depth = 0) {
   const out = [];
   let last = 0;
-  INLINE.lastIndex = 0;
-  let match;
-  while ((match = INLINE.exec(text))) {
+  // matchAll works on its own copy of the pattern, so the nested calls
+  // below (bold inside a link, say) cannot disturb this loop's position.
+  for (const match of text.matchAll(INLINE)) {
     if (match.index > last) out.push(text.slice(last, match.index));
     const token = match[0];
     if (match[1]) {

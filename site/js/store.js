@@ -16,6 +16,7 @@ export const DEFAULT_PREFS = Object.freeze({
   autoplayNext: false,
   removeWatchedFromWatchLater: true,
   navCollapsed: false,
+  transcriptFollow: true,
   volume: 1,
   muted: false,
   rate: 1,

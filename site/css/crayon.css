@@ -1,0 +1,236 @@
+/* The Crayon theme: a drawing on sugar paper. Chunky wax outlines, shapes
+   that are coloured in (mostly inside the lines) and a different crayon for
+   each thing in a row. The wobble and wax grain come from the filters in
+   js/fx.js and the artwork in assets/hand; nothing is fetched from anywhere
+   else, and the fonts are whatever hand-lettered face the computer already has.
+   The top and bottom banners are deliberately left exactly as they are. */
+
+html[data-theme="crayon"] {
+  color-scheme: light;
+  --bg: #fff8e7;
+  --bg-raised: #fffdf6;
+  --surface: #ffeec2;
+  --surface-hover: #ffe08a;
+  --surface-strong: #cdb98a;
+  --text: #33261c;
+  --text-2: #6b5545;
+  --text-3: #97826e;
+  --border: #ecd9ad;
+  --border-strong: #33261c;
+  --brand: #e63946;
+  --link: #1757c2;
+  --focus: #7b2cbf;
+  --invert-bg: #33261c;
+  --invert-fg: #fff8e7;
+  --danger: #c1121f;
+  --note-bg: #dff1ff;
+  --shadow: 5px 6px 0 rgba(51, 38, 28, 0.2);
+  --overlay: rgba(51, 38, 28, 0.5);
+  --radius-s: 14px 18px 12px 20px / 18px 12px 20px 14px;
+  --radius-m: 22px 30px 20px 32px / 30px 20px 32px 22px;
+  --radius-l: 30px 38px 26px 40px / 36px 26px 40px 30px;
+  --font: "Comic Sans MS", "Comic Neue", "Chalkboard SE", "Marker Felt", "Segoe Print", cursive;
+  --font-title: var(--font);
+
+  /* The box of crayons: a strong shade for lines, a pale one for colouring in. */
+  --red: #e63946;      --red-l: #ffa69e;
+  --orange: #f3722c;   --orange-l: #ffc078;
+  --yellow: #ffca3a;   --yellow-l: #ffe58a;
+  --green: #2f9e44;    --green-l: #aee39a;
+  --blue: #1d7fe0;     --blue-l: #a5d8ff;
+  --purple: #8338ec;   --purple-l: #d4bbff;
+  --pink: #e64980;     --pink-l: #ffb8d4;
+  --wax: var(--yellow-l);
+  --line: var(--orange);
+  --wax-img: url("../assets/hand/wax.svg");
+}
+
+html[data-theme="crayon"] body { background: var(--bg) url("../assets/hand/paper.svg"); font-size: 15px; }
+html[data-theme="crayon"] :is(.header, .nav, .chips) { background: var(--bg) url("../assets/hand/paper.svg"); }
+html[data-theme="crayon"] .icon { stroke-width: 2.3; }
+
+/* ---- a different crayon for each thing in a row -------------------------- */
+
+html[data-theme="crayon"] :is(.chips, .rail-tabs, .watch-actions, .nav-section, .nav-categories, .grid, .rows, .settings, .theme-grid, .btn-row, .empty-actions, .filters, .page-head-controls, .transcript-actions, .suggest-row) > :nth-child(6n+1) { --wax: var(--yellow-l); --line: var(--orange); }
+html[data-theme="crayon"] :is(.chips, .rail-tabs, .watch-actions, .nav-section, .nav-categories, .grid, .rows, .settings, .theme-grid, .btn-row, .empty-actions, .filters, .page-head-controls, .transcript-actions, .suggest-row) > :nth-child(6n+2) { --wax: var(--green-l); --line: var(--green); }
+html[data-theme="crayon"] :is(.chips, .rail-tabs, .watch-actions, .nav-section, .nav-categories, .grid, .rows, .settings, .theme-grid, .btn-row, .empty-actions, .filters, .page-head-controls, .transcript-actions, .suggest-row) > :nth-child(6n+3) { --wax: var(--blue-l); --line: var(--blue); }
+html[data-theme="crayon"] :is(.chips, .rail-tabs, .watch-actions, .nav-section, .nav-categories, .grid, .rows, .settings, .theme-grid, .btn-row, .empty-actions, .filters, .page-head-controls, .transcript-actions, .suggest-row) > :nth-child(6n+4) { --wax: var(--pink-l); --line: var(--pink); }
+html[data-theme="crayon"] :is(.chips, .rail-tabs, .watch-actions, .nav-section, .nav-categories, .grid, .rows, .settings, .theme-grid, .btn-row, .empty-actions, .filters, .page-head-controls, .transcript-actions, .suggest-row) > :nth-child(6n+5) { --wax: var(--orange-l); --line: var(--red); }
+html[data-theme="crayon"] :is(.chips, .rail-tabs, .watch-actions, .nav-section, .nav-categories, .grid, .rows, .settings, .theme-grid, .btn-row, .empty-actions, .filters, .page-head-controls, .transcript-actions, .suggest-row) > :nth-child(6n) { --wax: var(--purple-l); --line: var(--purple); }
+
+/* Category colours come from the crayon box too. */
+html[data-theme="crayon"] :is(.hue-0, .hue-6) { --h1: #2f9e44; --h2: #2b8a3e; }
+html[data-theme="crayon"] :is(.hue-1, .hue-7) { --h1: #1971c2; --h2: #1864ab; }
+html[data-theme="crayon"] :is(.hue-2, .hue-10) { --h1: #e8590c; --h2: #d9480f; }
+html[data-theme="crayon"] :is(.hue-3, .hue-9) { --h1: #0c8599; --h2: #0b7285; }
+html[data-theme="crayon"] :is(.hue-4, .hue-8) { --h1: #7048e8; --h2: #6741d9; }
+html[data-theme="crayon"] :is(.hue-5, .hue-11) { --h1: #d6336c; --h2: #c2255c; }
+
+/* ---- header -------------------------------------------------------------- */
+
+html[data-theme="crayon"] .header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -7px;
+  height: 12px;
+  background: var(--green);
+  -webkit-mask: url("../assets/hand/stroke.svg") repeat-x left center / 360px 12px;
+  mask: url("../assets/hand/stroke.svg") repeat-x left center / 360px 12px;
+  pointer-events: none;
+}
+html[data-theme="crayon"] .logo { font-size: 26px; letter-spacing: 0; }
+html[data-theme="crayon"] .logo-mark { filter: url(#fx-crayon); overflow: visible; }
+html[data-theme="crayon"] .logo-tile { fill: var(--red); stroke: var(--text); stroke-width: 1.6; }
+html[data-theme="crayon"] .logo-word {
+  background: linear-gradient(90deg, var(--red), var(--orange) 22%, #e0a800 40%, var(--green) 58%, var(--blue) 78%, var(--purple));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: url(#fx-crayon);
+  padding: 2px 3px;
+}
+html[data-theme="crayon"] .search-input {
+  border: 3px solid var(--text);
+  border-right: 0;
+  border-radius: 20px 0 0 24px / 24px 0 0 18px;
+  background: var(--bg-raised);
+}
+html[data-theme="crayon"] .search-btn { border: 3px solid var(--text); border-radius: 0 24px 20px 0 / 0 18px 24px 0; }
+html[data-theme="crayon"] .icon-btn:hover { background: var(--yellow-l) var(--wax-img); }
+
+/* ---- things that are coloured in ----------------------------------------- */
+
+html[data-theme="crayon"] :is(.btn, .chip, .pill, .search-btn, .select):not(.btn-onvideo) {
+  border: 3px solid var(--text);
+  background: var(--wax) var(--wax-img);
+  color: var(--text);
+  font-weight: 700;
+}
+html[data-theme="crayon"] .btn:not(.btn-onvideo) { height: 38px; border-radius: 18px 22px 17px 24px / 22px 17px 24px 18px; transition: transform 0.12s, box-shadow 0.12s; }
+html[data-theme="crayon"] .btn:not(.btn-onvideo):hover { background: var(--wax) var(--wax-img); transform: translate(-1px, -2px) rotate(-1deg); box-shadow: 3px 4px 0 var(--text); opacity: 1; }
+html[data-theme="crayon"] .btn:not(.btn-onvideo):active { transform: translate(1px, 1px); box-shadow: none; }
+html[data-theme="crayon"] .btn.btn-primary { --wax: #ffb454; box-shadow: 3px 4px 0 var(--text); }
+html[data-theme="crayon"] .btn.btn-primary:hover { box-shadow: 4px 6px 0 var(--text); }
+html[data-theme="crayon"] .btn.btn-outline { background: var(--bg-raised); border-color: var(--blue); color: var(--link); }
+html[data-theme="crayon"] .btn.btn-danger { --wax: var(--red-l); color: #6d0b12; }
+html[data-theme="crayon"] .btn.btn-round { width: 38px; }
+html[data-theme="crayon"] .btn.is-on .icon { color: var(--red); }
+html[data-theme="crayon"] .select { --wax: var(--bg-raised); background-image: none; }
+html[data-theme="crayon"] .pill { --wax: var(--blue-l); border-width: 2px; }
+html[data-theme="crayon"] .pill:hover { background: var(--yellow-l) var(--wax-img); }
+
+/* Chips are outlined in their own crayon; the chosen one gets the dark
+   outline and lifts off the page. (.chip.chip outranks the shared rule above.) */
+html[data-theme="crayon"] .chip.chip { height: 34px; border-color: var(--line); transition: transform 0.12s; }
+html[data-theme="crayon"] .chip.chip:hover { background: var(--wax) var(--wax-img); transform: rotate(-1.5deg); }
+html[data-theme="crayon"] .chip.chip[aria-current="true"] {
+  border-color: var(--text);
+  color: var(--text);
+  box-shadow: 3px 4px 0 var(--text);
+  transform: translate(-1px, -1px) rotate(-2deg);
+}
+html[data-theme="crayon"] .chip.chip-small { height: 28px; }
+
+html[data-theme="crayon"] :is(.input, textarea.input) { border: 3px solid var(--text); background: var(--bg-raised); }
+html[data-theme="crayon"] .switch { width: 42px; height: 26px; border: 3px solid var(--text); border-radius: 13px; background: var(--bg-raised); }
+html[data-theme="crayon"] .switch::after { top: 1px; left: 1px; width: 18px; height: 18px; background: var(--text); }
+html[data-theme="crayon"] .switch:checked { background: var(--green-l) var(--wax-img); }
+html[data-theme="crayon"] .switch:checked::after { transform: translateX(16px); }
+html[data-theme="crayon"] .check input { accent-color: var(--green); }
+
+/* ---- navigation ---------------------------------------------------------- */
+
+html[data-theme="crayon"] .nav-section { border-bottom: 3px dashed var(--border); }
+html[data-theme="crayon"] .nav-heading { color: var(--purple); font-size: 18px; font-weight: 700; filter: url(#fx-crayon); }
+html[data-theme="crayon"] .nav-item { border: 3px solid transparent; border-radius: var(--radius-s); font-weight: 700; }
+html[data-theme="crayon"] .nav-item .icon { color: var(--line); stroke-width: 2.7; }
+html[data-theme="crayon"] .nav-item:hover { background: var(--surface); }
+html[data-theme="crayon"] .nav-item[aria-current="page"] { border-color: var(--text); background: var(--wax) var(--wax-img); }
+html[data-theme="crayon"] .nav-item[aria-current="page"] .icon { color: var(--text); }
+html[data-theme="crayon"] .nav-doodle {
+  display: block;
+  height: 150px;
+  margin: 4px 0 12px;
+  background: url("../assets/hand/garden.svg") center bottom / contain no-repeat;
+}
+
+/* ---- headings ------------------------------------------------------------ */
+
+html[data-theme="crayon"] :is(.page-head h1, .cat-head h1) { color: var(--red); font-size: 34px; letter-spacing: 0; filter: url(#fx-crayon); }
+html[data-theme="crayon"] :is(.page-head h1, .cat-head h1)::after {
+  content: "";
+  display: block;
+  width: min(240px, 100%);
+  height: 14px;
+  background: var(--yellow);
+  -webkit-mask: url("../assets/hand/underline.svg") left center / 100% 100% no-repeat;
+  mask: url("../assets/hand/underline.svg") left center / 100% 100% no-repeat;
+}
+html[data-theme="crayon"] .shelf-title { color: var(--link); font-size: 24px; filter: url(#fx-crayon); }
+html[data-theme="crayon"] .watch-title { font-size: 24px; line-height: 1.3; }
+html[data-theme="crayon"] :is(.panel > h2, .transcript-title) { color: var(--green); font-size: 20px; }
+html[data-theme="crayon"] .modal-head h2 { color: var(--purple); }
+html[data-theme="crayon"] .empty h2 { color: var(--red); }
+
+/* ---- pictures ------------------------------------------------------------ */
+
+html[data-theme="crayon"] .thumb { border: 5px solid var(--line); border-radius: var(--radius-m); transition: transform 0.15s; }
+html[data-theme="crayon"] .grid > .card:nth-child(odd) .thumb { transform: rotate(-0.8deg); }
+html[data-theme="crayon"] .grid > .card:nth-child(even) .thumb { transform: rotate(0.7deg); }
+html[data-theme="crayon"] .grid > .card:hover .thumb { transform: rotate(0deg) scale(1.02); }
+html[data-theme="crayon"] .card:hover .thumb-box img { transform: none; }
+html[data-theme="crayon"] .row .thumb { border-width: 4px; }
+html[data-theme="crayon"] .row-compact .thumb { border-width: 3px; border-radius: var(--radius-s); }
+html[data-theme="crayon"] :is(.card-title, .row-title) { font-weight: 700; }
+html[data-theme="crayon"] .thumb-ph { background: var(--h1) var(--wax-img); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+html[data-theme="crayon"] .thumb-badge {
+  right: 6px; bottom: 6px;
+  padding: 0 6px;
+  border: 2px solid var(--text);
+  border-radius: 9px 12px 8px 13px / 12px 8px 13px 9px;
+  background: var(--yellow-l);
+  color: var(--text);
+  transform: rotate(-3deg);
+}
+html[data-theme="crayon"] .thumb-watched { border: 2px solid var(--text); border-radius: 9px 12px 8px 13px / 12px 8px 13px 9px; background: var(--green-l); color: var(--text); transform: rotate(-2deg); }
+html[data-theme="crayon"] .thumb-progress { height: 6px; background: rgba(255, 248, 231, 0.6); }
+html[data-theme="crayon"] .thumb-progress i { background: var(--red); }
+html[data-theme="crayon"] .avatar {
+  border: 3px solid var(--text);
+  border-radius: 52% 48% 55% 45% / 46% 54% 47% 53%;
+  background: var(--h1) var(--wax-img);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+html[data-theme="crayon"] .player { border: 5px solid var(--text); }
+html[data-theme="crayon"].player-fs .player { border: 0; }
+
+/* ---- boxes: a wobbly crayon line round each ------------------------------- */
+
+html[data-theme="crayon"] :is(.desc, .panel, .transcript, .import-card) { position: relative; border: 0; background: var(--bg-raised); }
+html[data-theme="crayon"] :is(.desc, .panel, .transcript, .import-card)::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 4px solid var(--line);
+  border-radius: inherit;
+  filter: url(#fx-crayon);
+  pointer-events: none;
+}
+html[data-theme="crayon"] .desc { --line: var(--blue); }
+html[data-theme="crayon"] .transcript { --line: var(--green); }
+html[data-theme="crayon"] .import-card { --line: var(--purple); }
+html[data-theme="crayon"] .transcript[data-state="ready"] .transcript-body { border: 3px dashed var(--green-l); background: var(--bg); }
+html[data-theme="crayon"] .transcript-text .cue.is-current { border-left-color: var(--orange); background: var(--yellow-l) var(--wax-img); }
+html[data-theme="crayon"] .note { border: 3px dashed var(--blue); }
+html[data-theme="crayon"] .local-note { background: var(--note-bg); }
+html[data-theme="crayon"] :is(.menu-list, .modal) { border: 4px solid var(--text); }
+html[data-theme="crayon"] .menu-item:hover { background: var(--yellow-l) var(--wax-img); }
+html[data-theme="crayon"] .toast { border: 3px solid var(--yellow); }
+html[data-theme="crayon"] :is(.markdown code, .markdown pre, .facts code, kbd) { background: var(--yellow-l); }
+html[data-theme="crayon"] :is(.markdown a, .hashtag, .timestamp, .link-btn) { font-weight: 700; }
+html[data-theme="crayon"] .empty-icon { border: 4px solid var(--text); background: var(--yellow-l) var(--wax-img); color: var(--text); }
+html[data-theme="crayon"] .theme-card { border: 3px solid var(--line); }
+html[data-theme="crayon"] .theme-card:hover { background: var(--surface); }
+html[data-theme="crayon"] .theme-card:has(input:checked) { border-color: var(--text); background: var(--wax) var(--wax-img); box-shadow: 3px 4px 0 var(--text); }
+html[data-theme="crayon"] .theme-card:has(input:checked) .field-hint { color: var(--text); }
+html[data-theme="crayon"] .theme-swatch { border: 2px solid var(--text); }

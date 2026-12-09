@@ -161,7 +161,7 @@ hand GitLab the viewer's token:
 | `OETUBE_MEDIA_DELIVERY` | How | Trade-off |
 |---|---|---|
 | `query-token` (default) | The token is part of the video address | Works on most installations. The token can appear in server access logs |
-| `header-proxy` | A service worker adds the token as a header | Token stays out of addresses. Needs HTTPS and a GitLab that allows cross-origin API reads (most do) |
+| `header-proxy` | A service worker adds the token as a header | Token stays out of addresses. Needs HTTPS and a GitLab that allows cross-origin API reads (most do; transcripts rely on the same thing) |
 | `download` | The whole file is downloaded, then played | Last resort. Slow for large videos |
 
 Use `header-proxy` if the diagnostics say it works.
@@ -191,7 +191,8 @@ are needed for a GitLab-only setup.
 | `OETUBE_CONFLUENCE_REQUIRED` | off | `1`: fail the build if Confluence cannot be read, instead of leaving its videos out |
 | `OETUBE_CA_BUNDLE` | the runner's bundle | Path to a certificate bundle, if GitLab or Confluence use an internal certificate authority the image does not trust |
 | `OETUBE_EXTRA_MEDIA_HOSTS` | none | Extra origins videos may load from, such as an object-storage host GitLab redirects to. Space or comma separated, `https://host` form |
-| `OETUBE_DEFAULT_THEME` | `system` | `system`, `light`, `dark` or `geocities`, until the viewer picks one |
+| `OETUBE_TRANSCRIPTS` | `gitlab` | Where the browser reads a video's transcript from. `gitlab`: the videos project, with the viewer's sign-in. `site`: a copy made inside the site at build time. See "Access and security" |
+| `OETUBE_DEFAULT_THEME` | `system` | `system`, `light`, `dark`, `geocities`, `crayon` or `sketch` (shown as "Hand-drawn"), until the viewer picks one |
 | `OETUBE_FFMPEG_THUMBS` | off | `1`: make missing thumbnails and durations with ffmpeg. Needs ffmpeg in the image and downloads each new video once |
 | `OETUBE_STRICT` | off | `1`: treat build warnings as failures |
 | `OETUBE_CI_IMAGE` | `python:3.12` | Job image |
@@ -206,6 +207,15 @@ are needed for a GitLab-only setup.
   videos project.
 - **Who can play a video.** GitLab and Confluence decide, per viewer.
   OETube adds no access of its own.
+- **Who can read a transcript.** By default, exactly the people who can
+  play the video: the transcript stays in the videos project and the
+  browser reads it from GitLab with the viewer's sign-in, the token sent in
+  a header. That needs your GitLab to allow cross-origin API reads; the
+  "File API readable from this site" line of the diagnostics tells you.
+  If it does not, set `OETUBE_TRANSCRIPTS=site`: the pipeline then copies
+  every transcript into the site, where anyone who can open the site can
+  read it without signing in. Choose that only if the words spoken in your
+  videos may be seen by everyone who can reach the Pages address.
 - **Give the site its own address.** Unless "Use unique domain" is on
   (**Deploy → Pages**), every Pages site in the same group shares one
   browser origin, and scripts on a sibling site could read what OETube
@@ -235,6 +245,7 @@ are needed for a GitLab-only setup.
 | "GitLab sign-in did not complete: … could not be reached from this page" | GitLab, or a proxy in front of it, does not answer cross-origin requests to `/oauth/token` |
 | "The sign-in response did not match a request from this tab" | Sign-in was started in one tab and finished in another. Start again in one tab |
 | A video does not play | Run the diagnostics. The usual causes are no access to the videos project, or a file format the browser cannot play |
+| The Transcript box says the transcript could not be loaded | GitLab does not let this site read files from its API (the "File API" line of the diagnostics fails). Ask for cross-origin API reads to be allowed, or set `OETUBE_TRANSCRIPTS=site` after reading "Access and security" |
 | You cannot jump ahead in a long video | GitLab is sending the whole file rather than the part asked for. Store videos with Git LFS (see UPLOADING.md) |
 | "…redirected to https://…, which this site is not allowed to load from" | GitLab hands large files to an object store. Add that origin to `OETUBE_EXTRA_MEDIA_HOSTS` |
 | Diagnostics: "GitLab sent the Git LFS pointer instead of the video" | This GitLab version does not serve LFS files through the file API. Store videos as ordinary files, or upgrade GitLab |

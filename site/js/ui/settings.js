@@ -12,6 +12,8 @@ const THEMES = [
   ['light', 'Light', 'Bright and clean'],
   ['dark', 'Dark', 'Easy on the eyes'],
   ['geocities', 'Geocities', 'Under construction since 1996'],
+  ['crayon', 'Crayon', 'Coloured in, mostly inside the lines'],
+  ['sketch', 'Hand-drawn', 'Pencil on squared paper'],
 ];
 
 const SHORTCUTS = [

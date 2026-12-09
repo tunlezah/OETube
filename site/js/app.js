@@ -7,6 +7,7 @@ import { Catalog, loadCatalog, loadConfig } from './data.js';
 import { createAuth } from './auth.js';
 import { parseHash } from './router.js';
 import { createShell } from './ui/shell.js';
+import { installEffects } from './fx.js';
 import {
   categoryView, favouritesView, historyView, homeView, newestView, notFoundView, searchView, watchLaterView,
 } from './ui/views.js';
@@ -27,6 +28,7 @@ const ROUTES = {
 
 async function boot() {
   const main = document.getElementById('main');
+  installEffects();
   const [config, loaded] = await Promise.all([loadConfig(), loadCatalog()]);
   const auth = createAuth(config);
   const callback = await auth.handleCallback();

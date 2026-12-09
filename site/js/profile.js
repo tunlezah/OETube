@@ -23,7 +23,7 @@ import { parse, serialize, splitList, unquote } from './frontmatter.js';
 
 export const PROFILE_VERSION = 1;
 const MAX_BYTES = 5 * 1024 * 1024;
-const THEMES = ['', 'system', 'light', 'dark', 'geocities'];
+const THEMES = ['', 'system', 'light', 'dark', 'geocities', 'crayon', 'sketch'];
 
 const PREF_KEYS = {
   'record-history': 'historyEnabled',

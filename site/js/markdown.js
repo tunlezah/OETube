@@ -51,6 +51,7 @@ function inline(text, options, depth = 0) {
         out.push(h('button', {
           type: 'button',
           class: 'timestamp',
+          'data-seconds': String(seconds),
           title: `Jump to ${token}`,
           onclick: () => options.onTimestamp(seconds),
         }, token));

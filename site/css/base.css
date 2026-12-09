@@ -1,5 +1,5 @@
 /* OETube base styles: layout, components, and the Light and Dark themes.
-   The Geocities theme lives in geocities.css.
+   The other themes live in geocities.css, crayon.css and sketch.css.
    No fonts, images or anything else are loaded from other hosts. */
 
 :root {
@@ -85,7 +85,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-h1, h2, h3, h4, p, dl, dd, ul, ol, fieldset { margin: 0; padding: 0; }
+h1, h2, h3, h4, h5, h6, p, dl, dd, ul, ol, fieldset { margin: 0; padding: 0; }
 fieldset { border: 0; min-width: 0; }
 a { color: inherit; }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -379,7 +379,7 @@ textarea.input { resize: vertical; line-height: 1.4; }
   html.nav-collapsed:not([data-route="watch"]) .nav-item { flex-direction: column; justify-content: center; gap: 5px; min-height: 68px; padding: 8px 0; font-size: 10px; }
   html.nav-collapsed:not([data-route="watch"]) .nav-label { flex: none; max-width: 100%; }
   html.nav-collapsed:not([data-route="watch"]) .nav-section { border: 0; padding: 0; margin: 0; }
-  html.nav-collapsed:not([data-route="watch"]) :is(.nav-heading, .nav-count, .nav-categories, .nav-foot, .geo-nav) { display: none; }
+  html.nav-collapsed:not([data-route="watch"]) :is(.nav-heading, .nav-count, .nav-categories, .nav-foot, .geo-nav, .nav-doodle) { display: none; }
 }
 @media (min-width: 701px) and (max-width: 1100px) {
   html:not(.nav-open):not([data-route="watch"]) .nav { width: var(--nav-mini-w); padding: 4px; }
@@ -387,7 +387,7 @@ textarea.input { resize: vertical; line-height: 1.4; }
   html:not(.nav-open):not([data-route="watch"]) .nav-item { flex-direction: column; justify-content: center; gap: 5px; min-height: 68px; padding: 8px 0; font-size: 10px; }
   html:not(.nav-open):not([data-route="watch"]) .nav-label { flex: none; max-width: 100%; }
   html:not(.nav-open):not([data-route="watch"]) .nav-section { border: 0; padding: 0; margin: 0; }
-  html:not(.nav-open):not([data-route="watch"]) :is(.nav-heading, .nav-count, .nav-categories, .nav-foot, .geo-nav) { display: none; }
+  html:not(.nav-open):not([data-route="watch"]) :is(.nav-heading, .nav-count, .nav-categories, .nav-foot, .geo-nav, .nav-doodle) { display: none; }
 }
 
 /* Drawer: small windows, and always on the watch page so the video gets the room. */
@@ -654,6 +654,38 @@ html[data-route="watch"].nav-open .scrim { display: block; position: fixed; inse
 .timestamp { padding: 0; border: 0; background: none; color: var(--link); font-weight: 500; }
 .timestamp:hover { text-decoration: underline; }
 
+/* ---- transcript ---- */
+
+.transcript { margin-top: 14px; padding: 14px 16px; border-radius: var(--radius-m); background: var(--surface); }
+.transcript-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; min-height: 32px; }
+.transcript-title { display: inline-flex; align-items: center; gap: 8px; font: 700 16px/1.3 var(--font-title); }
+.transcript-follow { padding: 0; gap: 10px; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.transcript-body { position: relative; }
+.transcript-message { margin-top: 4px; }
+.transcript-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.transcript[data-state="ready"] .transcript-body {
+  max-height: min(26rem, 60vh);
+  margin-top: 8px;
+  padding: 4px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-s);
+  background: var(--bg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.transcript-text { margin-top: 8px; }
+.transcript-text .cue {
+  margin-left: -11px;
+  margin-right: -8px;
+  padding: 3px 8px;
+  border-radius: var(--radius-s);
+  border-left: 3px solid transparent;
+}
+.transcript-text li.cue { margin-left: -8px; }
+.transcript-text .cue + .cue { margin-top: 2px; }
+.transcript-text .cue.is-current { border-left-color: var(--brand); background: var(--surface-hover); }
+.transcript-text .timestamp { font-variant-numeric: tabular-nums; }
+
 .rail { min-width: 0; }
 .rail-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
 .rail-autoplay { padding: 0 0 10px; font-weight: 500; color: var(--text-2); }
@@ -906,6 +938,12 @@ html.player-fs .player {
 .theme-card-geocities .theme-swatch i:nth-child(1) { background: #000080; }
 .theme-card-geocities .theme-swatch i:nth-child(2) { background: #ffff00; }
 .theme-card-geocities .theme-swatch i:nth-child(3) { background: #ff00ff; flex: 0.4; }
+.theme-card-crayon .theme-swatch i:nth-child(1) { background: #fff8e7; }
+.theme-card-crayon .theme-swatch i:nth-child(2) { background: #ffca3a; }
+.theme-card-crayon .theme-swatch i:nth-child(3) { background: #e63946; flex: 0.4; }
+.theme-card-sketch .theme-swatch i:nth-child(1) { background: #fdfcf7; }
+.theme-card-sketch .theme-swatch i:nth-child(2) { background: #ffe45c; }
+.theme-card-sketch .theme-swatch i:nth-child(3) { background: #2b2b33; flex: 0.4; }
 
 .facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin-top: 12px; }
 .facts dt { color: var(--text-2); }
@@ -986,6 +1024,11 @@ html.player-fs .player {
 
 /* Geocities-only decorations are hidden in every other theme. */
 .geo-only { display: none; }
+
+/* For the Crayon and Hand-drawn themes: the effect filters (js/fx.js) take
+   no room, and the drawing at the foot of the navigation is theirs alone. */
+.fx-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.nav-doodle { display: none; }
 
 /* ---- Diagnostics page (probe.html) ------------------------------------- */
 

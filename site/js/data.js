@@ -8,6 +8,7 @@ const CONFIG_DEFAULTS = {
   defaultTheme: 'system',
   gitlab: { url: '', project: '', oauthAppId: '', scope: 'read_repository', delivery: 'query-token', tokenStorage: 'session' },
   confluence: { url: '' },
+  transcripts: 'gitlab',
   extraMediaHosts: [],
   build: { time: '', pipeline: '', commit: '' },
 };
@@ -70,6 +71,7 @@ export class Catalog {
         size: Number.isFinite(video.size) ? video.size : null,
         thumb: typeof video.thumb === 'string' ? video.thumb : '',
         media: video.media,
+        transcript: video.transcript && typeof video.transcript === 'object' ? video.transcript : null,
         edited: false,
         shared: video,
       };

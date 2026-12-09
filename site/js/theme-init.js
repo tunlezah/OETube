@@ -9,7 +9,7 @@
     var prefs = JSON.parse(localStorage.getItem(key) || '{}');
     if (prefs && typeof prefs.theme === 'string') theme = prefs.theme;
   } catch (error) { /* storage unavailable: use the default */ }
-  if (theme !== 'light' && theme !== 'dark' && theme !== 'geocities') {
+  if (['light', 'dark', 'geocities', 'crayon', 'sketch'].indexOf(theme) < 0) {
     theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
   root.setAttribute('data-theme', theme);

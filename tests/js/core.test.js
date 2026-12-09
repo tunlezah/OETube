@@ -14,6 +14,7 @@ import { parseQuery, filterVideos, sortVideos } from '../../site/js/search.js';
 import { exportProfile, parseProfile } from '../../site/js/profile.js';
 import { sha256Fallback, base64url, challengeFor } from '../../site/js/pkce.js';
 import { fmtDuration, fmtDate, fmtAge, parseRoughDate, fold } from '../../site/js/util.js';
+import { cueAt, loadTranscript, prepareTranscript, startsWithTime } from '../../site/js/transcript.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixtures = path.join(here, '..', 'fixtures', 'frontmatter');
@@ -148,4 +149,88 @@ test('formatting: durations and rough dates', () => {
   assert.equal(fmtAge('2026-06', now), 'Jun 2026');
   assert.ok(parseRoughDate('2026-06').time > parseRoughDate('2026-06-15').time);
   assert.ok(parseRoughDate('2026-06').time < parseRoughDate('2026-07-01').time);
+});
+
+test('profile: every theme survives a round trip, unknown ones do not', () => {
+  for (const theme of ['light', 'dark', 'geocities', 'crayon', 'sketch']) {
+    const result = parseProfile(exportProfile({ prefs: { theme } }, () => '', new Date('2026-12-08T00:00:00Z')));
+    assert.equal(result.ok, true, result.error);
+    assert.equal(result.data.prefs.theme, theme);
+  }
+  const odd = parseProfile(exportProfile({ prefs: { theme: 'watercolour' } }, () => '', new Date('2026-12-08T00:00:00Z')));
+  assert.equal(odd.ok, true, odd.error);
+  assert.notEqual(odd.data.prefs.theme, 'watercolour');
+});
+
+test('transcript: a list of timed lines becomes one paragraph per line', () => {
+  const text = '﻿---\ntitle: left out\nspeakers:\n  - Mira\n---\n# Heading\n00:00 One\r\n00:05.250 Two\n[00:01:10,500] Three\n\nPlain words about 10:30 in the morning\nthat carry on here\n```\n00:20 code is left alone\n```\n';
+  assert.equal(prepareTranscript(text),
+    '# Heading\n\n00:00 One\n\n00:05 Two\n\n[00:01:10] Three\n\nPlain words about 10:30 in the morning\nthat carry on here\n```\n00:20 code is left alone\n```');
+  // A rule at the top of the file is not mistaken for front matter.
+  assert.equal(prepareTranscript('---\nSome prose.\n---\nMore.'), '---\nSome prose.\n---\nMore.');
+  assert.equal(prepareTranscript(''), '');
+  assert.equal(prepareTranscript(null), '');
+});
+
+test('transcript: which line is being spoken', () => {
+  assert.equal(startsWithTime('[00:00:04] The rules', '00:00:04'), true);
+  assert.equal(startsWithTime('0:42 Speaker: hello', '0:42'), true);
+  assert.equal(startsWithTime('We met at 10:30 that day', '10:30'), false);
+  const cues = [{ at: 3 }, { at: 6 }, { at: 12 }];
+  assert.equal(cueAt(cues, 1), null);
+  assert.equal(cueAt(cues, 3), cues[0]);
+  assert.equal(cueAt(cues, 5.5), cues[0]);
+  assert.equal(cueAt(cues, 6.1), cues[1]);
+  assert.equal(cueAt(cues, 500), cues[2]);
+  assert.equal(cueAt([], 3), null);
+});
+
+test('transcript: read from GitLab with the token in a header, or from the site', async () => {
+  const realFetch = globalThis.fetch;
+  const calls = [];
+  let replies = [];
+  globalThis.fetch = async (url, options = {}) => { calls.push({ url: String(url), options }); return replies.shift(); };
+  try {
+    const config = { gitlab: { url: 'https://gitlab.corp.example', project: 'ai/videos' } };
+    const video = { transcript: { type: 'gitlab', path: 'talks/demo one.transcript.md', ref: 'main' } };
+    let token = 'old-token';
+    const auth = { configured: true, getToken: async () => token, refresh: async () => { token = 'new-token'; return token; } };
+
+    // An expired token is renewed once and the read is tried again.
+    replies = [new Response('', { status: 401 }), new Response('00:00 Hello')];
+    assert.deepEqual(await loadTranscript(video, { config, auth }), { text: '00:00 Hello' });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].url, 'https://gitlab.corp.example/api/v4/projects/ai%2Fvideos/repository/files/talks%2Fdemo%20one.transcript.md/raw?ref=main&lfs=true');
+    assert.equal(calls[0].options.headers.Authorization, 'Bearer old-token');
+    assert.equal(calls[1].options.headers.Authorization, 'Bearer new-token');
+    assert.equal(calls[1].options.credentials, 'omit');
+    assert.ok(calls.every((call) => !call.url.includes('token')), 'the token is never put in the address');
+
+    replies = [new Response('', { status: 404 })];
+    assert.match((await loadTranscript(video, { config, auth })).error, /not found/);
+    replies = [new Response('', { status: 403 })];
+    assert.match((await loadTranscript(video, { config, auth })).error, /does not have access/);
+    replies = [new Response('version https://git-lfs.invalid/spec/v1\noid sha256:0\nsize 1\n')];
+    assert.match((await loadTranscript(video, { config, auth })).error, /Git LFS/);
+    replies = [new Response('   \n')];
+    assert.deepEqual(await loadTranscript(video, { config, auth }), { none: true });
+
+    // Nothing is asked of GitLab without a sign-in, or without a transcript.
+    calls.length = 0;
+    const signedOut = { configured: true, getToken: async () => null, refresh: async () => null };
+    assert.deepEqual(await loadTranscript(video, { config, auth: signedOut }), { needsAuth: true });
+    assert.deepEqual(await loadTranscript({ transcript: null }, { config, auth }), { none: true });
+    assert.equal(calls.length, 0);
+
+    // A copy inside the site needs no token at all.
+    replies = [new Response('Just words.')];
+    assert.deepEqual(await loadTranscript({ transcript: { type: 'file', url: 'transcripts/abc.md' } }, { config, auth: signedOut }), { text: 'Just words.' });
+    assert.equal(calls[0].url, 'transcripts/abc.md');
+    assert.equal(calls[0].options.headers, undefined);
+
+    globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
+    assert.match((await loadTranscript(video, { config, auth })).error, /could not be loaded/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

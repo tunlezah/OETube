@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="150" viewBox="0 0 216 150" fill="none" stroke="#2b2b33" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- A margin doodle for the foot of the navigation in the Hand-drawn theme. -->
+  <filter id="hand" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="3" seed="9" result="d"/>
+    <feDisplacementMap in="SourceGraphic" in2="d" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+  <g filter="url(#hand)">
+    <!-- antenna -->
+    <path d="M92 40V24"/><circle cx="92" cy="19" r="4.5"/>
+    <path d="M82 12l-5-5M102 12l5-5M92 8V2" stroke-width="1.5"/>
+    <!-- head, drawn twice the way a pencil goes round again -->
+    <path d="M58 42c22-2 46-2 70 0c2 16 2 34 0 50c-24 2-48 2-70 0c-2-17-2-33 0-50z"/>
+    <path d="M56 45c24-4 48-3 73-1c3 15 2 32 1 48" stroke-width="1" opacity="0.55"/>
+    <!-- eyes and smile -->
+    <circle cx="78" cy="62" r="7"/><circle cx="108" cy="62" r="7"/>
+    <circle cx="80" cy="63" r="2.2" fill="#2b2b33"/><circle cx="110" cy="63" r="2.2" fill="#2b2b33"/>
+    <path d="M76 78c9 8 25 8 34 0"/>
+    <!-- ears -->
+    <path d="M56 58h-8v16h8M130 58h8v16h-8"/>
+    <!-- shoulders, hatched -->
+    <path d="M70 94v10M116 94v10M44 138c2-22 14-32 28-34h42c14 2 26 12 28 34"/>
+    <path d="M58 132l14-20M70 134l16-24M84 134l16-24M98 134l16-24M112 134l14-20" stroke-width="1.2" opacity="0.6"/>
+    <!-- speech bubble with a play triangle -->
+    <path d="M152 20c16-5 40-4 50 4c8 8 6 24-4 30c-10 5-26 5-36 2l-12 10l3-14c-9-8-10-25-1-32z"/>
+    <path d="M172 28v20l17-10z" fill="#ffe45c"/>
+    <!-- stars -->
+    <path d="M22 30l3 7l7 1l-5 5l1 7l-6-4l-6 4l1-7l-5-5l7-1z" stroke-width="1.6"/>
+    <path d="M186 92l2 5l5 1l-4 3l1 5l-4-3l-4 3l1-5l-4-3l5-1z" stroke-width="1.4"/>
+    <path d="M24 92c4-3 8-3 12 0s8 3 12 0" stroke-width="1.4"/>
+  </g>
+</svg>

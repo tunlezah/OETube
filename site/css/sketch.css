@@ -1,0 +1,266 @@
+/* The Hand-drawn theme: pencil and a yellow highlighter on squared paper.
+   Boxes are outlined twice, the way a pencil goes round again; lines wobble;
+   thumbnails are photographs taped to the page. The wobble comes from the
+   filters in js/fx.js and the artwork in assets/hand; nothing is fetched
+   from anywhere else, and the lettering is whatever handwriting face the
+   computer already has.
+   The top and bottom banners are deliberately left exactly as they are. */
+
+html[data-theme="sketch"] {
+  color-scheme: light;
+  --bg: #fdfcf7;
+  --bg-raised: #fffefb;
+  --surface: #f1eee3;
+  --surface-hover: #e7e2d2;
+  --surface-strong: #b9b4a6;
+  --text: #2b2b33;
+  --text-2: #5d5d69;
+  --text-3: #8c8c96;
+  --border: #cfcabd;
+  --border-strong: #2b2b33;
+  --brand: #cf4630;
+  --link: #1c4fb8;
+  --focus: #1c4fb8;
+  --invert-bg: #2b2b33;
+  --invert-fg: #fdfcf7;
+  --danger: #b3261e;
+  --note-bg: #fff4a8;
+  --shadow: 4px 5px 0 rgba(43, 43, 51, 0.16);
+  --overlay: rgba(43, 43, 51, 0.45);
+  /* Corners that no ruler made. */
+  --radius-s: 255px 14px 225px 14px / 14px 225px 14px 255px;
+  --radius-m: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  --radius-l: 255px 24px 225px 24px / 24px 225px 24px 255px;
+  --font: "Ink Free", "Bradley Hand", "Segoe Print", "Noteworthy", "Comic Sans MS", "Comic Neue", cursive;
+  --font-title: var(--font);
+
+  --ink: #2b2b33;
+  --marker: #ffe45c;
+  --red-pencil: #cf4630;
+  --grid: rgba(64, 120, 200, 0.13);
+}
+
+/* Handwriting faces differ a lot in how big they look at one size; evening
+   out the height of the small letters keeps the text readable whichever
+   one this computer has. */
+html[data-theme="sketch"] body {
+  background-color: var(--bg);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 22px 22px;
+  font-size: 16px;
+  font-size-adjust: 0.5;
+}
+html[data-theme="sketch"] .banner { font-size-adjust: none; }
+html[data-theme="sketch"] :is(.header, .nav, .chips) { background: var(--bg); }
+html[data-theme="sketch"] :is(.icon-btn, .nav-item, .empty-icon, .transcript-title, .source-tag, .note) > .icon { stroke-width: 1.9; filter: url(#fx-pencil-fine); }
+
+/* ---- header -------------------------------------------------------------- */
+
+html[data-theme="sketch"] .header::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: -5px;
+  height: 8px;
+  background: url("../assets/hand/line.svg") repeat-x left center;
+  pointer-events: none;
+}
+html[data-theme="sketch"] .logo { font-size: 27px; letter-spacing: 0; transform: rotate(-2deg); }
+html[data-theme="sketch"] .logo-mark { overflow: visible; filter: url(#fx-pencil-fine); }
+html[data-theme="sketch"] .logo-tile { fill: #f6c9bf; fill: url(#fx-hatch) #f6c9bf; stroke: var(--red-pencil); stroke-width: 1.6; }
+html[data-theme="sketch"] .logo-play { fill: var(--bg-raised); stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+html[data-theme="sketch"] .search { filter: url(#fx-pencil-fine); }
+html[data-theme="sketch"] .search-input {
+  border: 2px solid var(--ink);
+  border-right: 0;
+  border-radius: 18px 0 0 24px / 24px 0 0 18px;
+  background: var(--bg-raised);
+}
+html[data-theme="sketch"] .search-btn { border-radius: 0 24px 18px 0 / 0 18px 24px 0; }
+html[data-theme="sketch"] .icon-btn:hover { background: var(--marker); }
+
+/* ---- buttons, chips, form controls ---------------------------------------- */
+
+html[data-theme="sketch"] :is(.btn, .chip, .pill, .search-btn, .select):not(.btn-onvideo) {
+  border: 2px solid var(--ink);
+  background: var(--bg-raised);
+  color: var(--text);
+  font-weight: 700;
+}
+html[data-theme="sketch"] :is(.btn, .chip, .pill):not(.btn-onvideo) { filter: url(#fx-pencil-fine); }
+html[data-theme="sketch"] :is(.btn, .chip, .pill, .search-btn):not(.btn-onvideo):hover { background: var(--marker); opacity: 1; }
+html[data-theme="sketch"] .btn:not(.btn-onvideo) { height: 38px; border-radius: 255px 18px 225px 18px / 18px 225px 18px 255px; transition: transform 0.12s; }
+html[data-theme="sketch"] .btn:not(.btn-onvideo):hover { transform: rotate(-1deg); }
+html[data-theme="sketch"] .btn.btn-primary { background: var(--marker); box-shadow: 3px 3px 0 var(--ink); }
+html[data-theme="sketch"] .btn.btn-outline { border-color: var(--link); color: var(--link); }
+html[data-theme="sketch"] .btn.btn-danger { color: var(--danger); }
+html[data-theme="sketch"] .btn.btn-round { width: 38px; border-radius: 52% 48% 55% 45% / 46% 54% 47% 53%; }
+html[data-theme="sketch"] .btn.is-on .icon { color: var(--red-pencil); }
+html[data-theme="sketch"] .chip { height: 34px; }
+html[data-theme="sketch"] .chip:nth-child(odd) { transform: rotate(-1.1deg); }
+html[data-theme="sketch"] .chip:nth-child(even) { transform: rotate(0.9deg); }
+html[data-theme="sketch"] .chip[aria-current="true"] { background: var(--marker); color: var(--text); box-shadow: 2px 2px 0 var(--ink); }
+html[data-theme="sketch"] .chip-small { height: 28px; }
+html[data-theme="sketch"] .pill { height: 28px; border-width: 1.5px; font-weight: 400; }
+html[data-theme="sketch"] :is(.input, textarea.input) { border: 2px solid var(--ink); background: var(--bg-raised); }
+html[data-theme="sketch"] .switch { border: 2px solid var(--ink); background: var(--bg-raised); }
+html[data-theme="sketch"] .switch::after { top: 2px; left: 2px; width: 16px; height: 16px; background: var(--ink); }
+html[data-theme="sketch"] .switch:checked { background: var(--marker); }
+html[data-theme="sketch"] .switch:checked::after { transform: translateX(16px); }
+html[data-theme="sketch"] .check input { accent-color: var(--ink); }
+
+/* ---- navigation ---------------------------------------------------------- */
+
+/* The red margin line of an exercise book; printed, so it is straight. */
+html[data-theme="sketch"] .nav { border-right: 2px solid rgba(207, 70, 48, 0.5); }
+html[data-theme="sketch"] .nav-section { border-bottom: 1.5px dashed var(--border); }
+html[data-theme="sketch"] .nav-heading {
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: underline wavy var(--red-pencil);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 5px;
+}
+html[data-theme="sketch"] .nav-item { border-radius: 14px 40px 16px 36px / 36px 16px 40px 14px; }
+html[data-theme="sketch"] .nav-item:hover { background: var(--surface); }
+html[data-theme="sketch"] .nav-item[aria-current="page"] { background: var(--marker); font-weight: 700; }
+html[data-theme="sketch"] .nav-doodle {
+  display: block;
+  height: 150px;
+  margin: 4px 0 12px;
+  background: url("../assets/hand/robot.svg") center bottom / contain no-repeat;
+}
+
+/* ---- headings ------------------------------------------------------------ */
+
+html[data-theme="sketch"] :is(.page-head h1, .cat-head h1) { font-size: 36px; letter-spacing: 0; transform: rotate(-1deg); transform-origin: left bottom; }
+html[data-theme="sketch"] :is(.page-head h1, .cat-head h1, .shelf-title)::after {
+  content: "";
+  display: block;
+  width: min(230px, 100%);
+  height: 13px;
+  background: var(--red-pencil);
+  -webkit-mask: url("../assets/hand/underline.svg") left center / 100% 100% no-repeat;
+  mask: url("../assets/hand/underline.svg") left center / 100% 100% no-repeat;
+}
+html[data-theme="sketch"] .shelf-title { font-size: 25px; }
+html[data-theme="sketch"] .shelf-title::after { width: min(150px, 100%); height: 10px; background: var(--link); }
+html[data-theme="sketch"] .watch-title { font-size: 27px; line-height: 1.25; }
+/* A stroke of highlighter behind the smaller headings. */
+html[data-theme="sketch"] :is(.panel > h2, .transcript-title, .modal-head h2, .empty h2) {
+  display: inline-block;
+  padding: 0 8px 0 4px;
+  font-size: 21px;
+  background: linear-gradient(transparent 52%, var(--marker) 52%, var(--marker) 92%, transparent 92%);
+}
+html[data-theme="sketch"] .transcript .transcript-title { display: inline-flex; }
+html[data-theme="sketch"] .empty h2 { display: block; width: fit-content; margin-left: auto; margin-right: auto; }
+
+/* ---- pictures: photographs taped to the page ------------------------------ */
+
+html[data-theme="sketch"] .thumb {
+  border: 6px solid #ffffff;
+  border-radius: 3px 5px 2px 6px;
+  box-shadow: 0 0 0 1.5px var(--ink), 4px 6px 0 rgba(43, 43, 51, 0.13);
+  transition: transform 0.15s;
+}
+html[data-theme="sketch"] .grid > .card:nth-child(3n+1) .thumb { transform: rotate(-1deg); }
+html[data-theme="sketch"] .grid > .card:nth-child(3n+2) .thumb { transform: rotate(0.8deg); }
+html[data-theme="sketch"] .grid > .card:nth-child(3n) .thumb { transform: rotate(-0.4deg); }
+html[data-theme="sketch"] .grid > .card:hover .thumb { transform: rotate(0deg) scale(1.015); }
+html[data-theme="sketch"] .card:hover .thumb-box img { transform: none; }
+html[data-theme="sketch"] .grid > .card::before {
+  content: "";
+  position: absolute;
+  top: -10px; left: 50%;
+  z-index: 2;
+  width: 86px; height: 24px;
+  margin-left: -43px;
+  border-left: 1px dashed rgba(43, 43, 51, 0.28);
+  border-right: 1px dashed rgba(43, 43, 51, 0.28);
+  background: rgba(255, 228, 92, 0.62);
+  box-shadow: 0 1px 1px rgba(43, 43, 51, 0.12);
+  transform: rotate(-3deg);
+  pointer-events: none;
+}
+html[data-theme="sketch"] .grid > .card:nth-child(even)::before { left: 44%; transform: rotate(2.5deg); }
+html[data-theme="sketch"] .grid { row-gap: 44px; padding-top: 10px; }
+html[data-theme="sketch"] .row .thumb { border-width: 5px; }
+html[data-theme="sketch"] .row-compact .thumb { border-width: 4px; border-radius: 3px 5px 2px 6px; box-shadow: 0 0 0 1.5px var(--ink), 3px 4px 0 rgba(43, 43, 51, 0.13); }
+html[data-theme="sketch"] .rows > .row:nth-child(odd) .thumb { transform: rotate(-0.7deg); }
+html[data-theme="sketch"] .rows > .row:nth-child(even) .thumb { transform: rotate(0.6deg); }
+html[data-theme="sketch"] :is(.card-title, .row-title) { font-weight: 700; }
+html[data-theme="sketch"] .card-title { font-size: 18px; line-height: 23px; }
+html[data-theme="sketch"] :is(.card-meta, .row-meta) { font-size: 15px; }
+html[data-theme="sketch"] .row-compact .row-title { font-size: 16px; }
+html[data-theme="sketch"] .row-compact .row-meta { font-size: 13px; }
+
+/* No picture: a box shaded in coloured pencil, with the title written on a label. */
+html[data-theme="sketch"] .thumb-ph {
+  background: var(--bg-raised) repeating-linear-gradient(-45deg, var(--h1) 0, var(--h1) 1px, transparent 1px, transparent 8px);
+  background: var(--bg-raised) repeating-linear-gradient(-45deg, color-mix(in srgb, var(--h1) 70%, transparent) 0, color-mix(in srgb, var(--h1) 70%, transparent) 1.6px, transparent 1.6px, transparent 8px);
+  color: var(--text);
+}
+html[data-theme="sketch"] .thumb-ph-title {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px 4px 10px 5px / 5px 10px 4px 12px;
+  background: var(--bg-raised);
+}
+html[data-theme="sketch"] .thumb-ph-play { color: var(--ink); opacity: 1; }
+html[data-theme="sketch"] :is(.thumb-badge, .thumb-watched) {
+  border: 1.5px solid var(--ink);
+  border-radius: 10px 4px 9px 5px / 5px 9px 4px 10px;
+  background: var(--bg-raised);
+  color: var(--ink);
+  font-weight: 700;
+  transform: rotate(-3deg);
+}
+html[data-theme="sketch"] .thumb-watched { background: var(--marker); transform: rotate(-2deg); }
+html[data-theme="sketch"] .thumb-progress { height: 5px; background: rgba(253, 252, 247, 0.7); }
+html[data-theme="sketch"] .thumb-progress i { background: var(--red-pencil); }
+html[data-theme="sketch"] .avatar {
+  border: 2px solid var(--h1);
+  border-radius: 52% 48% 55% 45% / 46% 54% 47% 53%;
+  background: var(--bg-raised);
+  color: var(--h1);
+  filter: url(#fx-pencil-fine);
+}
+html[data-theme="sketch"] .player { border: 3px solid var(--ink); border-radius: 6px 10px 5px 12px / 10px 5px 12px 6px; box-shadow: var(--shadow); }
+html[data-theme="sketch"].player-fs .player { border: 0; border-radius: 0; box-shadow: none; }
+
+/* ---- boxes: outlined twice, as a pencil does -------------------------------- */
+
+html[data-theme="sketch"] :is(.desc, .panel, .transcript, .import-card) { position: relative; border: 0; background: var(--bg-raised); }
+html[data-theme="sketch"] :is(.desc, .panel, .transcript, .import-card)::before,
+html[data-theme="sketch"] :is(.desc, .panel, .transcript, .import-card)::after {
+  content: "";
+  position: absolute;
+  border: 2px solid var(--ink);
+  filter: url(#fx-pencil);
+  pointer-events: none;
+}
+html[data-theme="sketch"] :is(.desc, .panel, .transcript, .import-card)::before { inset: -1px; border-radius: inherit; }
+html[data-theme="sketch"] :is(.desc, .panel, .transcript, .import-card)::after {
+  inset: -4px -3px -3px -5px;
+  border-width: 1.2px;
+  border-radius: 18px 255px 18px 225px / 225px 18px 255px 18px;
+  opacity: 0.45;
+  transform: rotate(-0.2deg);
+}
+html[data-theme="sketch"] .transcript[data-state="ready"] .transcript-body { border: 1.5px dashed var(--ink); border-radius: 6px 9px 5px 10px / 9px 5px 10px 6px; background: var(--bg); }
+html[data-theme="sketch"] .transcript-text .cue { border-radius: 4px 14px 5px 12px / 12px 5px 14px 4px; }
+html[data-theme="sketch"] .transcript-text .cue.is-current { border-left-color: var(--red-pencil); background: var(--marker); }
+/* A sticky note. */
+html[data-theme="sketch"] .note { border-radius: 2px 2px 30px 3px / 3px 2px 12px 2px; box-shadow: 2px 3px 0 rgba(43, 43, 51, 0.14); transform: rotate(-0.3deg); }
+html[data-theme="sketch"] .local-note { background: var(--note-bg); }
+html[data-theme="sketch"] :is(.menu-list, .modal) { border: 2px solid var(--ink); }
+html[data-theme="sketch"] .menu-item:hover { background: var(--marker); }
+html[data-theme="sketch"] .hashtag { text-decoration: underline; text-underline-offset: 3px; }
+html[data-theme="sketch"] :is(.markdown code, .markdown pre, .facts code, kbd) { border-radius: 4px; background: var(--surface); }
+html[data-theme="sketch"] .empty-icon { border: 2px dashed var(--ink); background: none; color: var(--ink); }
+html[data-theme="sketch"] .theme-card { border: 2px solid var(--ink); }
+html[data-theme="sketch"] .theme-card:hover { background: var(--surface); }
+html[data-theme="sketch"] .theme-card:has(input:checked) { border-color: var(--ink); background: var(--marker); box-shadow: 3px 3px 0 var(--ink); }
+html[data-theme="sketch"] .theme-card:has(input:checked) .field-hint { color: var(--text); }
+html[data-theme="sketch"] .theme-swatch { border: 1.5px solid var(--ink); border-radius: 4px 8px 3px 9px / 8px 3px 9px 4px; }

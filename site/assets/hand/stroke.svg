@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="12" viewBox="0 0 360 12" fill="none" stroke="#000" stroke-linecap="round">
+  <!-- One thick crayon stroke. Repeats sideways; used as a mask, so the theme picks the colour. -->
+  <filter id="wax" x="0" y="-50%" width="100%" height="200%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="7" stitchTiles="stitch" result="g"/>
+    <feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -5.9 4.3" result="h"/>
+    <feComposite in="SourceGraphic" in2="h" operator="in"/>
+  </filter>
+  <path d="M-6 6C40 4.4 82 7.4 124 6S204 4.6 242 6.1S322 7.3 366 6" stroke-width="5.5" filter="url(#wax)"/>
+</svg>

@@ -1,4 +1,4 @@
-// The watch page: player, details and the "Up next / Newest" side rail.
+// The watch page: player, details, transcript and the "Up next / Newest" side rail.
 
 import { h, copyText, fmtAge, fmtBytes, fmtDate, fmtDuration, setChildren, toast } from '../util.js';
 import { icon } from '../icons.js';
@@ -8,6 +8,7 @@ import { resolveMedia, sourceLabel, sourceUrl } from '../media.js';
 import { renderMarkdown } from '../markdown.js';
 import { categoryAvatar, favouriteButton, videoRow, watchLaterButton } from './cards.js';
 import { createPlayer } from './player.js';
+import { createTranscriptPanel } from './transcript.js';
 import { openEditDialog } from './edit.js';
 import { notFoundView } from './views.js';
 
@@ -50,11 +51,20 @@ export function watchView(ctx, route) {
 
   const player = createPlayer({
     onPlaying: () => { started = true; retried = false; },
-    onTime: (position, duration) => { if (Math.abs(position - lastSaved) >= SAVE_EVERY_SECONDS) save(position, duration); },
+    onTime: (position, duration) => {
+      transcript.onTime(position);
+      if (Math.abs(position - lastSaved) >= SAVE_EVERY_SECONDS) save(position, duration);
+    },
     onPause: (position, duration) => save(position, duration),
     onEnded: (position, duration) => { save(position, duration, true); offerNext(); },
     onError: handleError,
   });
+
+  const jumpTo = (seconds) => {
+    player.seek(seconds);
+    player.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  };
+  const transcript = createTranscriptPanel(ctx, current(), { onSeek: jumpTo });
 
   const onPolicyViolation = (event) => {
     if (String(event.violatedDirective || '').startsWith('media-src')) blockedHost = event.blockedURI || '';
@@ -253,7 +263,7 @@ export function watchView(ctx, route) {
           h('span', { class: 'pill-label' }, video.models.length === 1 ? 'Model' : 'Models'),
           video.models.map((model) => h('a', { class: 'pill', href: href('search', { model }) }, model))) : null,
         video.description
-          ? h('div', { class: 'markdown' }, renderMarkdown(video.description, { onTimestamp: (seconds) => { player.seek(seconds); player.el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }))
+          ? h('div', { class: 'markdown' }, renderMarkdown(video.description, { onTimestamp: jumpTo }))
           : h('p', { class: 'muted' }, 'No description.'),
         video.tags.length ? h('div', { class: 'tag-row' }, video.tags.map((tag) => h('a', { class: 'hashtag', href: href('search', { tag }) }, `#${tag}`))) : null,
         video.edited ? h('p', { class: 'note local-note' },
@@ -278,7 +288,7 @@ export function watchView(ctx, route) {
   start(resumeAt, true);
 
   const el = h('div', { class: 'watch' },
-    h('div', { class: 'watch-main' }, player.el, info),
+    h('div', { class: 'watch-main' }, player.el, info, transcript.el),
     rail);
 
   return {
@@ -293,6 +303,7 @@ export function watchView(ctx, route) {
       document.removeEventListener('visibilitychange', onHide);
       document.removeEventListener('click', closeMenus);
       window.removeEventListener('pagehide', flush);
+      transcript.destroy();
       player.destroy();
       if (release) release();
     },

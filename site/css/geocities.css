@@ -102,9 +102,12 @@ html[data-theme="geocities"] .row { padding: 8px; border: 2px ridge #00ffff; bac
 html[data-theme="geocities"] .row-compact { border-width: 2px; }
 
 html[data-theme="geocities"] .desc,
+html[data-theme="geocities"] .transcript,
 html[data-theme="geocities"] .panel,
 html[data-theme="geocities"] .import-card,
 html[data-theme="geocities"] .note { border: 4px ridge #ff66ff; background: #000066; }
+html[data-theme="geocities"] .transcript[data-state="ready"] .transcript-body { border: 2px inset #c0c0c0; background: #000033; }
+html[data-theme="geocities"] .transcript-text .cue.is-current { border-left-color: #ffff00; background: #0000cc; }
 html[data-theme="geocities"] .player { border: 4px ridge #c0c0c0; }
 html[data-theme="geocities"].player-fs .player { border: 0; }
 html[data-theme="geocities"] .modal { border: 4px outset #c0c0c0; }

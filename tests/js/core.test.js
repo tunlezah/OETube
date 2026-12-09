@@ -9,9 +9,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
-import { parse, splitList, serialize } from '../../site/js/frontmatter.js';
+import { parse, splitKey, splitList, serialize } from '../../site/js/frontmatter.js';
 import { parseQuery, filterVideos, sortVideos } from '../../site/js/search.js';
-import { exportProfile, parseProfile } from '../../site/js/profile.js';
+import { cleanOverrides, exportProfile, parseProfile } from '../../site/js/profile.js';
 import { sha256Fallback, base64url, challengeFor } from '../../site/js/pkce.js';
 import { fmtDuration, fmtDate, fmtAge, parseRoughDate, fold } from '../../site/js/util.js';
 import { cueAt, loadTranscript, prepareTranscript, startsWithTime } from '../../site/js/transcript.js';
@@ -222,15 +222,102 @@ test('transcript: read from GitLab with the token in a header, or from the site'
     assert.deepEqual(await loadTranscript({ transcript: null }, { config, auth }), { none: true });
     assert.equal(calls.length, 0);
 
-    // A copy inside the site needs no token at all.
-    replies = [new Response('Just words.')];
-    assert.deepEqual(await loadTranscript({ transcript: { type: 'file', url: 'transcripts/abc.md' } }, { config, auth: signedOut }), { text: 'Just words.' });
-    assert.equal(calls[0].url, 'transcripts/abc.md');
+    // A copy inside the site is JSON, and needs no token at all.
+    replies = [new Response(JSON.stringify({ text: '<!doctype html>Just words.' }))];
+    assert.deepEqual(await loadTranscript({ transcript: { type: 'file', url: 'transcripts/abc.json' } }, { config, auth: signedOut }),
+      { text: '<!doctype html>Just words.' });
+    assert.equal(calls[0].url, 'transcripts/abc.json');
     assert.equal(calls[0].options.headers, undefined);
+    replies = [new Response('<!doctype html>not JSON')];
+    assert.match((await loadTranscript({ transcript: { type: 'file', url: 'transcripts/abc.json' } }, { config, auth: signedOut })).error, /could not be read/);
 
     globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
     assert.match((await loadTranscript(video, { config, auth })).error, /could not be loaded/);
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test('front matter: keys are read as before, and a long line costs linear time', () => {
+  const old = /^([A-Za-z][A-Za-z0-9 _-]*?)\s*:(.*)$/;
+  const alphabet = [...'aZ09 _-:\t\u00a0x#\u3000'];
+  let seed = 7;
+  const next = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 20000; i += 1) {
+    let line = '';
+    for (let j = Math.floor(next() * 11); j > 0; j -= 1) line += alphabet[Math.floor(next() * alphabet.length)];
+    const match = old.exec(line);
+    assert.deepEqual(splitKey(line), match ? [match[1], match[2]] : null, JSON.stringify(line));
+  }
+  const start = Date.now();
+  const result = parse(`---\na${' '.repeat(1000000)}x\n---\nbody`);
+  assert.deepEqual(result.meta, {});
+  assert.ok(Date.now() - start < 2000, `${Date.now() - start} ms`);
+});
+
+test('profile: a crafted file cannot change Object.prototype', () => {
+  const text = ['---', 'oetube-profile: 1', '---', '## Local edits', '',
+    '### `__proto__`', '- title: injected', '- tags: a, b',
+    '### `%5f%5fproto%5f%5f`', '- title: injected again',
+    '### `constructor`', '- models: m',
+    '### `gl:talks/demo.mp4`', '- title: Mine', '- tags: x'].join('\n');
+  const result = parseProfile(text);
+  assert.equal(result.ok, true);
+  assert.equal(({}).title, undefined);
+  assert.equal(({}).tags, undefined);
+  assert.equal(Object.getPrototypeOf(result.data.overrides), Object.prototype);
+  assert.deepEqual(Object.keys(result.data.overrides), ['gl:talks/demo.mp4']);
+  assert.deepEqual(result.data.overrides['gl:talks/demo.mp4'], { title: 'Mine', tags: ['x'] });
+  assert.ok(result.warnings.some((warning) => warning.includes("'__proto__' is not a video ID")));
+});
+
+test('profile: imported edits keep only fields OETube understands', () => {
+  const incoming = JSON.parse('{"__proto__": {"title": "x"}, "gl:a": {"title": "A", "tags": ["t", 3, ""], "extra": 1, "models": "not a list"},'
+    + ' "gl:b": "not an object", "gl:c": {"title": "  "}, "gl:d": {"categories": []}}');
+  const clean = cleanOverrides(incoming);
+  assert.deepEqual(Object.keys(clean), ['gl:a', 'gl:d']);
+  assert.deepEqual(clean['gl:a'], { title: 'A', tags: ['t'] });
+  assert.deepEqual(clean['gl:d'], { categories: [] });
+  assert.equal(({}).title, undefined);
+  assert.deepEqual(cleanOverrides(null), {});
+  assert.deepEqual(cleanOverrides([1, 2]), {});
+});
+
+test('profile: a hostile file is read in linear time', () => {
+  const spaces = ' '.repeat(1000000);
+  const text = ['---', 'oetube-profile: 1', `theme:${spaces}x`, '---', `## Favourites${spaces}x`,
+    `- \`gl:a\`${spaces}x`, '## Local edits', `### \`gl:a\`${spaces}x`, `- title:${spaces}x`].join('\n');
+  const start = Date.now();
+  assert.equal(parseProfile(text).ok, true);
+  assert.ok(Date.now() - start < 2000, `${Date.now() - start} ms`);
+
+  // "." stops at U+2028, U+2029 and "\r" in JavaScript, but "\s" does not.
+  for (const end of ['x\u2028y', 'x\u2029y', 'x\ry']) {
+    const lines = ['---', 'oetube-profile: 1', '---', `##${spaces}${end}`, '## Favourites',
+      `- \`gl:a\` |${spaces}${end}`, '## Local edits', '### `gl:a`', `- title:${spaces}${end}`].join('\n');
+    const begin = Date.now();
+    assert.equal(parseProfile(lines).ok, true);
+    assert.ok(Date.now() - begin < 2000, `${JSON.stringify(end)}: ${Date.now() - begin} ms`);
+  }
+});
+
+test('front matter: hostile lists, items and titles cost linear time', () => {
+  const quotes = "'".repeat(1000000);
+  let start = Date.now();
+  splitList(`a${quotes}`);
+  splitList(`'a',${quotes}`);
+  assert.ok(Date.now() - start < 2000, `quotes: ${Date.now() - start} ms`);
+  assert.deepEqual(splitList(`  'a, b', "c" , d`), ['a, b', 'c', 'd']);
+
+  start = Date.now();
+  const result = parse(`---\ntags:\n-${' '.repeat(1000000)}x\u2028y\n---\nbody`);
+  assert.deepEqual(result.meta.tags, ['x\u2028y']);
+  assert.ok(Date.now() - start < 2000, `list item: ${Date.now() - start} ms`);
+
+  // The Edit dialog writes the (uploaded) title back out.
+  start = Date.now();
+  const text = serialize({ title: `a${' '.repeat(1000000)}b` });
+  assert.ok(Date.now() - start < 2000, `title: ${Date.now() - start} ms`);
+  assert.equal(text.length, 1000000 + 18);
+  assert.equal(serialize({ title: 'one \n  two\n\nthree  four' }), '---\ntitle: one two three  four\n---\n');
 });

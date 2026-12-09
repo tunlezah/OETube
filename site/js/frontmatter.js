@@ -2,8 +2,21 @@
 // export. This mirrors builder/oetube/frontmatter.py line for line; both are
 // tested against tests/fixtures/frontmatter.
 
-const KEY_RE = /^([A-Za-z][A-Za-z0-9 _-]*?)\s*:(.*)$/;
-const ITEM_RE = /^\s*-\s+(.*)$/;
+const KEY_RE = /^[A-Za-z][A-Za-z0-9 _-]*$/;
+const ITEM_RE = /^\s*-\s+([\s\S]*)$/;
+
+/**
+ * "key: value" -> [key, value], or null if the line is not one. The key is
+ * everything before the first colon, less trailing whitespace. Done without
+ * a backtracking pattern, so a long line costs linear time.
+ */
+export function splitKey(line) {
+  const colon = line.indexOf(':');
+  if (colon < 0) return null;
+  const key = line.slice(0, colon).trimEnd();
+  if (!KEY_RE.test(key)) return null;
+  return [key, line.slice(colon + 1)];
+}
 
 export function normaliseKey(key) {
   return key.trim().toLowerCase().replace(/[\s_]+/g, '-');
@@ -25,19 +38,23 @@ export function splitList(value) {
   if (text.length >= 2 && text[0] === '[' && text[text.length - 1] === ']') text = text.slice(1, -1);
   const items = [];
   let current = '';
+  let blank = true; // current holds nothing but whitespace (tracked, not re-trimmed per character)
   let quote = '';
   for (const ch of text) {
     if (quote) {
       current += ch;
       if (ch === quote) quote = '';
-    } else if ((ch === '"' || ch === "'") && !current.trim()) {
+    } else if ((ch === '"' || ch === "'") && blank) {
       quote = ch;
       current += ch;
+      blank = false;
     } else if (ch === ',') {
       items.push(current);
       current = '';
+      blank = true;
     } else {
       current += ch;
+      if (!/\s/.test(ch)) blank = false;
     }
   }
   items.push(current);
@@ -71,7 +88,7 @@ export function parse(input) {
   const meta = {};
   let listKey = '';
   for (let index = start + 1; index < end; index += 1) {
-    const line = lines[index].replace(/\s+$/, '');
+    const line = lines[index].trimEnd();
     const stripped = line.trim();
     if (!stripped || stripped.startsWith('#')) continue;
     const item = ITEM_RE.exec(line);
@@ -80,10 +97,10 @@ export function parse(input) {
       meta[listKey].push(unquote(item[1]));
       continue;
     }
-    const match = KEY_RE.exec(line);
+    const match = splitKey(line);
     if (match && !/^\s/.test(line)) {
-      const key = normaliseKey(match[1]);
-      const value = match[2].trim();
+      const key = normaliseKey(match[0]);
+      const value = match[1].trim();
       if (Object.prototype.hasOwnProperty.call(meta, key)) {
         warnings.push(`line ${index + 1}: '${key}' is set more than once; the last one wins`);
       }
@@ -103,7 +120,10 @@ function listValue(items) {
 }
 
 function scalarValue(value) {
-  const text = String(value).replace(/\s*\n\s*/g, ' ').trim();
+  // Each run of whitespace that holds a line break becomes one space. (Matched
+  // run by run: /\s*\n\s*/ would rescan a long run of spaces from every
+  // position in it, which is slow enough to freeze the page on a long title.)
+  const text = String(value).replace(/\s+/g, (run) => (run.includes('\n') ? ' ' : run)).trim();
   // Quote anything a parser could misread: leading punctuation or quotes.
   return /^[\s"'\[#-]|:\s|^$/.test(text) ? `"${text.replace(/"/g, "'")}"` : text;
 }

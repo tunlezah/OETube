@@ -33,6 +33,9 @@ from oetube import __version__, categories, frontmatter, meta, site, source_conf
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MAX_REPORTED_WARNINGS = 200
 MAX_TRANSCRIPT_BYTES = 2 * 1024 * 1024
+# Descriptions are shown on the watch page and searched on every page; a
+# longer one is cut, so one file cannot make the catalogue huge.
+MAX_DESCRIPTION_CHARS = 50000
 
 
 class Report:
@@ -77,6 +80,7 @@ def _resolve_categories(names: List[str], index: categories.CategoryIndex, where
 
 
 def _video(video_id: str, source: str, fields: Dict[str, Any], index, where: str, report: Report) -> Dict[str, Any]:
+    _limit_description(fields, where, report)
     return {
         "id": video_id,
         "source": source,
@@ -94,12 +98,59 @@ def _video(video_id: str, source: str, fields: Dict[str, Any], index, where: str
     }
 
 
-def _bake(source: Path, out_dir: Path, video_id: str) -> str:
+def _media_ext(source: Path, mime: str) -> str:
+    """A video extension for a copied file: its own if it is a known video type, else one for its MIME type."""
+    ext = source.suffix.lower()
+    if ext in source_repo.VIDEO_TYPES:
+        return ext
+    for known, known_mime in source_repo.VIDEO_TYPES.items():
+        if known_mime == mime:
+            return known
+    return ".bin"
+
+
+def _looks_like_markup(source: Path) -> bool:
+    """True if a file opens like HTML or XML, which a web server may serve as a page."""
+    try:
+        with source.open("rb") as handle:
+            head = handle.read(512)
+    except OSError:
+        return True
+    return head.lstrip().startswith(b"<")
+
+
+def _bake(source: Path, out_dir: Path, video_id: str, mime: str) -> Optional[str]:
+    """Copy a video into the site; None if the file is not one.
+
+    A web server that does not know a file's extension guesses its type from
+    the first bytes, so a "video" that opens like a web page is not copied.
+    """
+    if _looks_like_markup(source):
+        return None
     media_dir = out_dir / "media"
     media_dir.mkdir(parents=True, exist_ok=True)
-    name = thumbs.stable_name(video_id, source.suffix)
+    name = thumbs.stable_name(video_id, _media_ext(source, mime))
     shutil.copyfile(str(source), str(media_dir / name))
     return "media/" + name
+
+
+def _limit_description(fields: Dict[str, Any], where: str, report: Report) -> None:
+    description = fields.get("description")
+    if isinstance(description, str) and len(description) > MAX_DESCRIPTION_CHARS:
+        report.warn(where, "the description is over %d characters; cut short" % MAX_DESCRIPTION_CHARS)
+        fields["description"] = description[:MAX_DESCRIPTION_CHARS].rstrip() + "…"
+
+
+def _publish_thumb(local: Optional[Path], out_dir: Path, video: Dict[str, Any], where: str, report: Report) -> None:
+    """Copy a thumbnail into the site if it really is an image; warn if not."""
+    if local is None:
+        report.warn(where, "thumbnail could not be read (LFS without git-lfs?); skipped")
+        return
+    copied, problem = thumbs.copy_image(local, out_dir / "thumbs", video["id"])
+    if copied:
+        video["thumb"] = copied
+    else:
+        report.warn(where, "thumbnail %s; skipped" % problem)
 
 
 def _transcript(listing, transcript_file, video_id: str, ref: str, in_site: bool, out_dir: Path, report: Report) -> Optional[Dict[str, Any]]:
@@ -126,10 +177,13 @@ def _transcript(listing, transcript_file, video_id: str, ref: str, in_site: bool
     if len(data) > MAX_TRANSCRIPT_BYTES:
         report.warn(where, "the transcript is over 2 MB; left out")
         return None
+    # Published as JSON, never as the uploaded file: a server that does not
+    # know ".md" guesses the type from the first bytes, so a transcript that
+    # opens like a web page would be served as one, on this site's origin.
     folder = out_dir / "transcripts"
     folder.mkdir(parents=True, exist_ok=True)
-    name = thumbs.stable_name(video_id, ".md")
-    (folder / name).write_bytes(data)
+    name = thumbs.stable_name(video_id, ".json")
+    (folder / name).write_text(json.dumps({"text": text}, ensure_ascii=False), "utf-8")
     return {"type": "file", "url": "transcripts/" + name}
 
 
@@ -157,7 +211,9 @@ def build_repo_videos(args, env, index, report: Report, out_dir: Path, work_dir:
         sidecar_fields: Dict[str, Any] = {}
         if record["sidecar"] is not None:
             sidecar_path = record["sidecar"].path  # type: ignore[union-attr]
-            if record["sidecar_text"] is None:
+            if record["sidecar_too_big"]:
+                report.warn(sidecar_path, "the details file is over 1 MB; ignored")
+            elif record["sidecar_text"] is None:
                 report.warn(sidecar_path, "could not be read (is it stored in LFS?); ignored")
             else:
                 raw, body, warnings = frontmatter.parse(record["sidecar_text"])  # type: ignore[arg-type]
@@ -175,23 +231,22 @@ def build_repo_videos(args, env, index, report: Report, out_dir: Path, work_dir:
             report.warn(path, "this format often will not play in browsers; MP4 (H.264) or WebM is safer")
 
         # Thumbnail: the one named in metadata, else an image with the same name.
+        # Only image files may be named: anything else would be downloaded for
+        # nothing, and is refused by copy_image() anyway.
         thumb_file = record["thumb"]
         named = fields.get("thumbnail")
         if named:
             folder = os.path.dirname(path)
             target = named.lstrip("/") if named.startswith("/") else os.path.normpath(os.path.join(folder, named)).replace("\\", "/")
-            if target in listing.files:
+            if os.path.splitext(target)[1].lower() not in source_repo.IMAGE_EXTS:
+                report.warn(path, "thumbnail '%s' is not a .jpg, .jpeg, .png, .webp or .gif file; ignored" % named)
+            elif target in listing.files:
                 thumb_file = listing.files[target]
             else:
                 report.warn(path, "thumbnail '%s' was not found in the videos project" % named)
         if thumb_file is not None:
-            ext = os.path.splitext(thumb_file.path)[1]
-            local = source_repo.materialise(listing, thumb_file, work_dir / ("thumb-src" + ext))
-            copied = thumbs.copy_image(local, out_dir / "thumbs", video_id) if local else None
-            if copied:
-                video["thumb"] = copied
-            else:
-                report.warn(thumb_file.path, "thumbnail could not be read (LFS without git-lfs, or over 5 MB); skipped")
+            local = source_repo.materialise(listing, thumb_file, work_dir / "thumb-src.img")
+            _publish_thumb(local, out_dir, video, thumb_file.path, report)
 
         local_video: Optional[Path] = None
         if args.bake_media or (use_ffmpeg and (video["thumb"] is None or video["duration"] is None)):
@@ -214,10 +269,7 @@ def build_repo_videos(args, env, index, report: Report, out_dir: Path, work_dir:
                     if not frame.is_file():
                         thumbs.grab_frame(local_video, frame, duration)
             if use_ffmpeg and video["thumb"] is None and frame.is_file():
-                (out_dir / "thumbs").mkdir(parents=True, exist_ok=True)
-                name = thumbs.stable_name(video_id, ".jpg")
-                shutil.copyfile(str(frame), str(out_dir / "thumbs" / name))
-                video["thumb"] = "thumbs/" + name
+                _publish_thumb(frame, out_dir, video, path + " (frame)", report)
 
         if record["transcript"] is not None:
             in_site = args.bake_media or transcripts == "site"
@@ -227,14 +279,18 @@ def build_repo_videos(args, env, index, report: Report, out_dir: Path, work_dir:
             if local_video is None:
                 report.error("%s: cannot copy this video into the site" % path)
                 continue
-            video["media"] = {"type": "file", "url": _bake(local_video, out_dir, video_id), "mime": record["mime"]}
+            url = _bake(local_video, out_dir, video_id, str(record["mime"]))
+            if url is None:
+                report.warn(path, "the video file looks like a web page, not a video; left out")
+                continue
+            video["media"] = {"type": "file", "url": url, "mime": record["mime"]}
         else:
             video["media"] = {"type": "gitlab", "path": path, "ref": ref, "mime": record["mime"]}
         videos.append(video)
     return videos
 
 
-def build_confluence_videos(args, env, index, report: Report, out_dir: Path) -> List[Dict[str, Any]]:
+def build_confluence_videos(args, env, index, report: Report, out_dir: Path, work_dir: Path) -> List[Dict[str, Any]]:
     fixture = Path(args.confluence_fixture) if args.confluence_fixture else None
     page_ids = site.split_list(env.get("OETUBE_CONFLUENCE_PAGE_IDS") or "")
     if fixture is not None and not page_ids:
@@ -293,19 +349,24 @@ def build_confluence_videos(args, env, index, report: Report, out_dir: Path) -> 
         video["size"] = record["size"]
 
         if record["thumb_filename"]:
-            ext = os.path.splitext(record["thumb_filename"])[1]
-            name = thumbs.stable_name(video_id, ext)
+            # Downloaded outside the site first: it is only published if it
+            # really is an image.
+            local = work_dir / "confluence-thumb.img"
             fetched = client.fetch_file(
                 source_confluence.canonical_download(page_id, record["thumb_filename"]),
                 record["thumb_filename"],
-                out_dir / "thumbs" / name,
+                local,
             )
             if fetched:
-                video["thumb"] = "thumbs/" + name
+                _publish_thumb(local, out_dir, video, "%s, %s" % (where, record["thumb_filename"]), report)
 
         baked = client.fixture_file(filename) if args.bake_media else None
         if baked is not None:
-            video["media"] = {"type": "file", "url": _bake(baked, out_dir, video_id), "mime": record["mime"]}
+            url = _bake(baked, out_dir, video_id, record["mime"])
+            if url is None:
+                report.warn(where, "the video file looks like a web page, not a video; left out")
+                continue
+            video["media"] = {"type": "file", "url": url, "mime": record["mime"]}
         else:
             video["media"] = {
                 "type": "confluence",
@@ -371,7 +432,7 @@ def main(argv: Optional[List[str]] = None, environ: Optional[Dict[str, str]] = N
     with tempfile.TemporaryDirectory(prefix="oetube-") as work:
         if args.videos_dir:
             videos += build_repo_videos(args, env, index, report, out_dir, Path(work), str(config["transcripts"]))
-        videos += build_confluence_videos(args, env, index, report, out_dir)
+        videos += build_confluence_videos(args, env, index, report, out_dir, Path(work))
 
     unique: Dict[str, Dict[str, Any]] = {}
     for video in videos:

@@ -66,10 +66,17 @@ def normalise_date(value: str) -> Optional[str]:
     return "%04d-%02d-%02d" % (year, month, day)
 
 
+# Longer than any real duration; also keeps int() and float() away from
+# numbers too big for them (which raise and would stop the build).
+MAX_DURATION_CHARS = 32
+
+
 def parse_duration(value: str) -> Optional[int]:
     """Accept seconds, M:SS, H:MM:SS, or forms like 1h2m3s."""
-    text = value.strip().lower()
-    if not text:
+    # Runs of spaces are collapsed first, so the patterns below cannot
+    # backtrack over a long one.
+    text = re.sub(r"\s+", " ", value.strip().lower())
+    if not text or len(text) > MAX_DURATION_CHARS:
         return None
     if re.match(r"^\d+(\.\d+)?s?$", text):
         return int(float(text.rstrip("s")))

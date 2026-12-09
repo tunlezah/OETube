@@ -105,6 +105,27 @@ diagnostics page. They are skipped where Playwright is not installed.
   variables and reach the browser through `config.json`.
 - **Secrets never reach the site.** Build-time tokens are used in memory;
   the build scans its output for their values and fails on a match.
+- **Only images and text reach the site from uploads.** Thumbnails are
+  checked by their first bytes (`image_type` in `builder/oetube/thumbs.py`)
+  and named after what they are; nothing an uploader names is ever copied
+  under its own extension. Uploaded text is published only inside JSON
+  (transcripts, the catalogue): a server that does not know an extension
+  such as `.md` guesses the type from the first bytes, and text that opens
+  like HTML would then be served as a page on the site's origin.
+- **Text from uploads is parsed in linear time.** Descriptions, transcripts,
+  details files and profiles can be hostile. A repeated part of a pattern
+  must stop at the character that could start the next match (see `INLINE`
+  in `site/js/markdown.js`); never put two runs that can match the same
+  characters side by side (`\s*` then `\s*`, `(.*?)\s*$`, `\s+$` on a long
+  line). In JavaScript, `.` stops at U+2028, U+2029 and `\r` but `\s` does
+  not, so write `\s+([\s\S]*)$`, not `\s+(.*)$`. Use `trimEnd()`,
+  `endsWith()` or a loop instead of a trimming pattern. The tests time each
+  parser on megabyte-long hostile lines.
+- **No untrusted keys on plain objects.** IDs from a profile file are object
+  keys; `__proto__` and friends are refused and edits are rebuilt field by
+  field (`cleanOverrides` in `site/js/profile.js`).
+- **ffmpeg is fenced in.** It runs only with `FFMPEG_INPUT_OPTIONS` (local
+  files, video containers) and `ffmpeg_env()` (no CI/CD variables).
 - **One details format, two parsers.** `builder/oetube/frontmatter.py` and
   `site/js/frontmatter.js` implement the same rules and are tested against
   the same fixtures in `tests/fixtures/frontmatter`. Change them together.
@@ -138,7 +159,8 @@ or `file` (`url`; demo builds only). Video IDs are `gl:<path or id>` and
 `transcript` is `null` when the video has no `<name>.transcript.md` beside
 it. Otherwise it says where the browser reads the text from: `gitlab`
 (`path`, `ref`; fetched with the viewer's token in a header) or `file`
-(`url` inside the site; demo builds and `OETUBE_TRANSCRIPTS=site`).
+(`url` of a `{"text": ...}` JSON file inside the site; demo builds and
+`OETUBE_TRANSCRIPTS=site`).
 
 `config.json` holds the non-secret settings: GitLab address, videos project,
 application ID, delivery mode, Confluence address, where transcripts are

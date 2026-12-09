@@ -55,9 +55,12 @@ it goes wrong, and what we changed after the first week.
 | `models` | The model or models the work was done with. Free text |
 | `date` | Rough is fine: `2026`, `2026-11` or `2026-11-24` |
 | `duration` | `18:30`, `1:02:10` or seconds. Shown on thumbnails before the video has been played |
-| `thumbnail` | A picture elsewhere in the project, if it is not named after the video |
+| `thumbnail` | A picture elsewhere in the project (`.jpg`, `.jpeg`, `.png`, `.webp` or `.gif`), if it is not named after the video |
 | `hidden` | `true` leaves the video out of OETube |
 | `id` | A stable name for the video. Set it *before* renaming or moving a file if you want viewers' favourites and history to follow it |
+
+A details file over 1 MB is ignored, and a description over 50,000
+characters is cut short; both are reported in the pipeline log.
 
 Lists can be written `a, b, c`, as `[a, b, c]`, or one per line:
 
@@ -84,6 +87,11 @@ text of a details file ready to paste.
 A `.jpg`, `.png`, `.webp` or `.gif` with the same name as the video, up to
 5 MB. 1280×720 is plenty. Without one, OETube draws a coloured tile with the
 title (or grabs a frame, if your maintainer switched that on).
+
+The build looks inside the file, not just at its name: anything that is not
+really a JPEG, PNG, WebP or GIF image is skipped, with a line in the pipeline
+log. (Only images are ever copied into the site, so nobody can publish a web
+page on OETube's address by calling it a thumbnail.)
 
 ### Transcripts
 

@@ -1,7 +1,10 @@
 """Front matter, field interpretation, layering and the category list."""
 
 import json
+import random
+import re
 import sys
+import time
 import unittest
 from pathlib import Path
 
@@ -31,6 +34,40 @@ class FrontMatterFixtures(unittest.TestCase):
         for case in json.loads((FIXTURES / "lists.json").read_text("utf-8")):
             with self.subTest(value=case["in"]):
                 self.assertEqual(frontmatter.split_list(case["in"]), case["out"])
+
+
+class HostileText(unittest.TestCase):
+    """Details files come from anyone who can upload: parsing them must take linear time."""
+
+    def test_long_lines_parse_quickly(self):
+        start = time.monotonic()
+        meta_, _, warnings = frontmatter.parse("---\na" + " " * 1000000 + "x\n---\nbody")
+        self.assertEqual(meta_, {})
+        self.assertEqual(len(warnings), 1)
+        self.assertIsNone(meta.parse_duration("1h" + " " * 1000000 + "x"))
+        self.assertEqual(meta.parse_duration("1h   2m \t 3s"), 3723)
+        self.assertLess(time.monotonic() - start, 2.0)
+
+    def test_lists_and_numbers_cost_linear_time_and_never_raise(self):
+        start = time.monotonic()
+        self.assertEqual(len(frontmatter.split_list("a" + "'" * 1000000)), 1)
+        self.assertEqual(len(frontmatter.split_list("'a'," + "'" * 1000000)), 2)
+        self.assertLess(time.monotonic() - start, 2.0)
+        self.assertEqual(frontmatter.split_list("  'a, b', \"c\" , d"), ["a, b", "c", "d"])
+        self.assertEqual(frontmatter.split_list("x\u2003'a, b'"), ["x\u2003'a", "b'"])
+        for value in ("9" * 400, "9" * 400 + "s", "1:" + "9" * 5000, "9" * 5000 + "h", "1." + "9" * 5000):
+            self.assertIsNone(meta.parse_duration(value), value[:10])
+        self.assertEqual(meta.parse_duration("99999"), 99999)
+        self.assertEqual(meta.parse_duration("100:00:00"), 360000)
+
+    def test_key_split_reads_lines_as_the_old_pattern_did(self):
+        old = re.compile(r"^([A-Za-z][A-Za-z0-9 _-]*?)\s*:(.*)$")
+        rng = random.Random(7)
+        alphabet = "aZ09 _-:\t\u00a0x#\u3000"
+        for _ in range(20000):
+            line = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 10)))
+            match = old.match(line)
+            self.assertEqual(frontmatter.split_key(line), (match.group(1), match.group(2)) if match else None, repr(line))
 
 
 class Interpretation(unittest.TestCase):

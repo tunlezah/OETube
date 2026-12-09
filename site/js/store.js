@@ -2,6 +2,8 @@
 // nowhere else: preferences, favourites, Watch later, history and local
 // edits to video details. Nothing in this file talks to a server.
 
+import { cleanOverrides } from './profile.js';
+
 // Several GitLab Pages sites can share one origin (same group, different
 // paths), so keys are scoped to this site's path.
 const SCOPE = location.pathname.replace(/[^/]*$/, '');
@@ -202,7 +204,7 @@ export function importState(data, mode) {
   write('favourites', replace ? asList(data.favourites).slice(0, LIST_LIMIT) : mergeById(favourites.list(), asList(data.favourites), LIST_LIMIT));
   write('watchLater', replace ? asList(data.watchLater).slice(0, LIST_LIMIT) : mergeById(watchLater.list(), asList(data.watchLater), LIST_LIMIT));
   write('history', replace ? asList(data.history).slice(0, HISTORY_LIMIT) : mergeById(history(), asList(data.history), HISTORY_LIMIT));
-  const incomingOverrides = data.overrides && typeof data.overrides === 'object' ? data.overrides : {};
+  const incomingOverrides = cleanOverrides(data.overrides);
   write('overrides', replace ? incomingOverrides : { ...overrides(), ...incomingOverrides });
 }
 

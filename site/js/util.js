@@ -179,17 +179,25 @@ export function isTypingTarget(target) {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
+// Only this much of a description is looked at for a snippet.
+const SNIPPET_SOURCE_CHARS = 4000;
+
 /** The opening paragraph of a Markdown description as plain text, for result lists. */
 export function plainSnippet(markdown, max = 200) {
   const lines = [];
+  let length = 0;
   for (const raw of String(markdown || '').split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) { if (lines.length) break; continue; }
     if (/^(#{1,6}\s|```|>|[-*+]\s|\d+[.)]\s)/.test(line)) { if (lines.length) break; continue; }
     lines.push(line);
+    length += line.length + 1;
+    if (length >= SNIPPET_SOURCE_CHARS) break;
   }
-  const text = lines.join(' ')
-    .replace(/!?\[([^\]]+)\]\([^)]*\)/g, '$1')
+  // Link text stops at "[" and the address at "[" or an unbalanced "(", so this stays linear
+  // however many brackets the text has (see INLINE in markdown.js).
+  const text = lines.join(' ').slice(0, SNIPPET_SOURCE_CHARS)
+    .replace(/!?\[([^[\]]+)\]\((?:[^()[\]]|\([^()[\]]*\))*\)/g, '$1')
     .replace(/[*_`]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

@@ -9,7 +9,9 @@ import { gitlabRawUrl } from './media.js';
 export const MAX_TRANSCRIPT_CHARS = 2 * 1024 * 1024;
 
 // A line that opens with a time, e.g. "0:42 ...", "[00:01:05] ..." or "**1:02:10** ...".
-const CUE_LINE = /^\s*(?:\[|\(|\*\*|__)?\s*(?:\d{1,2}:)?\d{1,2}:\d{2}(?!\d)/;
+// (One run of spaces before the time, not two in a row: two would make a long
+// line of spaces take time that grows with the square of its length.)
+const CUE_LINE = /^\s*(?:(?:\[|\(|\*\*|__)\s*)?(?:\d{1,2}:)?\d{1,2}:\d{2}(?!\d)/;
 // Fractions of a second, as speech-to-text tools write them (00:01:05.250 or 00:01:05,250).
 const FRACTION = /\b((?:\d{1,2}:)?\d{1,2}:\d{2})[.,]\d{1,3}\b/g;
 const FRONT_MATTER_LINE = /^(\s*|#.*|[A-Za-z][\w .-]*:.*|\s+-\s.*)$/;

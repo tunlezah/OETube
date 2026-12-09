@@ -193,7 +193,7 @@ are needed for a GitLab-only setup.
 | `OETUBE_EXTRA_MEDIA_HOSTS` | none | Extra origins videos may load from, such as an object-storage host GitLab redirects to. Space or comma separated, `https://host` form |
 | `OETUBE_TRANSCRIPTS` | `gitlab` | Where the browser reads a video's transcript from. `gitlab`: the videos project, with the viewer's sign-in. `site`: a copy made inside the site at build time. See "Access and security" |
 | `OETUBE_DEFAULT_THEME` | `system` | `system`, `light`, `dark`, `geocities`, `crayon` or `sketch` (shown as "Hand-drawn"), until the viewer picks one |
-| `OETUBE_FFMPEG_THUMBS` | off | `1`: make missing thumbnails and durations with ffmpeg. Needs ffmpeg in the image and downloads each new video once |
+| `OETUBE_FFMPEG_THUMBS` | off | `1`: make missing thumbnails and durations with ffmpeg. Needs ffmpeg in the image and downloads each new video once. See "Uploaded files" below |
 | `OETUBE_STRICT` | off | `1`: treat build warnings as failures |
 | `OETUBE_CI_IMAGE` | `python:3.12` | Job image |
 
@@ -227,6 +227,15 @@ are needed for a GitLab-only setup.
   narrower scope for browser sign-in. It is kept in the tab's session
   storage by default and expires after about two hours, renewing silently
   while the tab stays open.
+- **Uploaded files.** Anyone who can push to the videos project chooses
+  files the pipeline reads. The build copies only real images (checked by
+  their contents) and transcripts into the site, under names it picks
+  itself, and ignores details files over 1 MB. With `OETUBE_FFMPEG_THUMBS`
+  on, ffmpeg also opens each video. It is only allowed to read local files
+  in the formats the site plays (MP4/QuickTime, WebM/Matroska, Ogg), and it
+  is started without the job's CI/CD variables. It still runs in the job
+  that holds the tokens, so keep ffmpeg in your image up to date, or leave
+  the setting off if the people who upload are not trusted with those tokens.
 - **The page can only talk to hosts you configured.** A content security
   policy written at build time limits scripts to the site itself and network
   access to your GitLab and Confluence. There are no inline scripts, and

@@ -68,7 +68,9 @@ def normalise_date(value: str) -> Optional[str]:
 
 def parse_duration(value: str) -> Optional[int]:
     """Accept seconds, M:SS, H:MM:SS, or forms like 1h2m3s."""
-    text = value.strip().lower()
+    # Runs of spaces are collapsed first, so the patterns below cannot
+    # backtrack over a long one.
+    text = re.sub(r"\s+", " ", value.strip().lower())
     if not text:
         return None
     if re.match(r"^\d+(\.\d+)?s?$", text):

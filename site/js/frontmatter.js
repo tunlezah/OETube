@@ -2,8 +2,21 @@
 // export. This mirrors builder/oetube/frontmatter.py line for line; both are
 // tested against tests/fixtures/frontmatter.
 
-const KEY_RE = /^([A-Za-z][A-Za-z0-9 _-]*?)\s*:(.*)$/;
+const KEY_RE = /^[A-Za-z][A-Za-z0-9 _-]*$/;
 const ITEM_RE = /^\s*-\s+(.*)$/;
+
+/**
+ * "key: value" -> [key, value], or null if the line is not one. The key is
+ * everything before the first colon, less trailing whitespace. Done without
+ * a backtracking pattern, so a long line costs linear time.
+ */
+export function splitKey(line) {
+  const colon = line.indexOf(':');
+  if (colon < 0) return null;
+  const key = line.slice(0, colon).trimEnd();
+  if (!KEY_RE.test(key)) return null;
+  return [key, line.slice(colon + 1)];
+}
 
 export function normaliseKey(key) {
   return key.trim().toLowerCase().replace(/[\s_]+/g, '-');
@@ -71,7 +84,7 @@ export function parse(input) {
   const meta = {};
   let listKey = '';
   for (let index = start + 1; index < end; index += 1) {
-    const line = lines[index].replace(/\s+$/, '');
+    const line = lines[index].trimEnd();
     const stripped = line.trim();
     if (!stripped || stripped.startsWith('#')) continue;
     const item = ITEM_RE.exec(line);
@@ -80,10 +93,10 @@ export function parse(input) {
       meta[listKey].push(unquote(item[1]));
       continue;
     }
-    const match = KEY_RE.exec(line);
+    const match = splitKey(line);
     if (match && !/^\s/.test(line)) {
-      const key = normaliseKey(match[1]);
-      const value = match[2].trim();
+      const key = normaliseKey(match[0]);
+      const value = match[1].trim();
       if (Object.prototype.hasOwnProperty.call(meta, key)) {
         warnings.push(`line ${index + 1}: '${key}' is set more than once; the last one wins`);
       }

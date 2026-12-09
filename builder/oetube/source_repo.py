@@ -15,7 +15,7 @@ import datetime as _dt
 import os
 import subprocess
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 VIDEO_TYPES = {
     ".mp4": "video/mp4",
@@ -30,6 +30,10 @@ RISKY_VIDEO_TYPES = (".mov", ".mkv")
 IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 # A transcript is a Markdown file next to the video: talk.mp4 -> talk.transcript.md
 TRANSCRIPT_SUFFIX = ".transcript.md"
+
+# Details (.md) files bigger than this are ignored: they are uploaded by
+# anyone who can push to the videos project and parsed by every build.
+MAX_DETAILS_BYTES = 1024 * 1024
 
 # The first line of a Git LFS pointer file (prefix only).
 LFS_POINTER_PREFIX = b"version https://git-lfs."
@@ -184,6 +188,16 @@ def read_text(listing: Listing, repo_file: RepoFile) -> Optional[str]:
     return data.decode("utf-8", "replace")
 
 
+def read_details(listing: Listing, repo_file: RepoFile) -> Tuple[Optional[str], bool]:
+    """Read a details file. Returns (text or None, whether it was too big to read)."""
+    if repo_file.size is not None and repo_file.size > MAX_DETAILS_BYTES:
+        return None, True
+    text = read_text(listing, repo_file)
+    if text is not None and len(text) > MAX_DETAILS_BYTES:
+        return None, True
+    return text, False
+
+
 def _sibling(listing: Listing, lower_index: Dict[str, str], candidates: List[str]) -> Optional[RepoFile]:
     for candidate in candidates:
         if candidate in listing.files:
@@ -212,6 +226,7 @@ def collect_videos(listing: Listing) -> List[Dict[str, object]]:
             lower_index,
             [stem + e for e in IMAGE_EXTS] + [path + e for e in IMAGE_EXTS],
         )
+        sidecar_text, sidecar_too_big = read_details(listing, sidecar) if sidecar else (None, False)
         records.append(
             {
                 "path": path,
@@ -219,7 +234,8 @@ def collect_videos(listing: Listing) -> List[Dict[str, object]]:
                 "mime": mime,
                 "risky": ext.lower() in RISKY_VIDEO_TYPES,
                 "sidecar": sidecar,
-                "sidecar_text": read_text(listing, sidecar) if sidecar else None,
+                "sidecar_text": sidecar_text,
+                "sidecar_too_big": sidecar_too_big,
                 "thumb": thumb,
                 "transcript": transcript,
                 "date": listing.dates.get(path),

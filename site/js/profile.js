@@ -84,6 +84,33 @@ export function exportProfile(state, titleOf = () => '', now = new Date()) {
   return out.join('\n');
 }
 
+// A profile file can come from anyone. Its video IDs become object keys, so
+// these names are never used as IDs (one of them would change the prototype
+// of every object in the page), and edits are gathered in an object that has
+// no prototype at all.
+const RESERVED_IDS = new Set(['__proto__', 'constructor', 'prototype']);
+const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+
+/**
+ * Local edits, keeping only what OETube understands: per video ID, a title
+ * (text) and categories, tags and models (lists of text). Returns a new plain
+ * object; whatever else was in the input is dropped.
+ */
+export function cleanOverrides(value) {
+  const out = {};
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return out;
+  for (const [id, fields] of Object.entries(value)) {
+    if (RESERVED_IDS.has(id) || !fields || typeof fields !== 'object' || Array.isArray(fields)) continue;
+    const entry = {};
+    if (own(fields, 'title') && typeof fields.title === 'string' && fields.title.trim()) entry.title = fields.title;
+    for (const key of ['categories', 'tags', 'models']) {
+      if (own(fields, key) && Array.isArray(fields[key])) entry[key] = fields[key].filter((item) => typeof item === 'string' && item);
+    }
+    if (Object.keys(entry).length) out[id] = entry;
+  }
+  return out;
+}
+
 const ITEM_RE = /^\s*[-*]\s+`([^`]+)`\s*(?:\|(.*))?$/;
 const EDIT_HEADING_RE = /^###\s+`([^`]+)`\s*$/;
 const EDIT_FIELD_RE = /^\s*[-*]\s+(title|categories|tags|models)\s*:\s*(.*)$/i;
@@ -119,16 +146,16 @@ export function parseProfile(text) {
     else warnings.push(`${key}: '${value}' is not on or off; ignored`);
   }
 
-  const data = { prefs, favourites: [], watchLater: [], history: [], overrides: {} };
+  const data = { prefs, favourites: [], watchLater: [], history: [], overrides: Object.create(null) };
   const seen = { favourites: new Set(), watchLater: new Set(), history: new Set() };
   let section = '';
   let editId = '';
   const lines = body.split('\n');
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
-    const heading = /^##\s+(.*?)\s*$/.exec(line);
+    const heading = /^##\s+(.*)$/.exec(line);
     if (heading && !line.startsWith('###')) {
-      const name = heading[1].toLowerCase();
+      const name = heading[1].trim().toLowerCase();
       section = name.startsWith('favo') ? 'favourites'
         : name.startsWith('watch later') ? 'watchLater'
           : name.startsWith('history') ? 'history'
@@ -140,7 +167,14 @@ export function parseProfile(text) {
 
     if (section === 'overrides') {
       const editHeading = EDIT_HEADING_RE.exec(line);
-      if (editHeading) { editId = decodeId(editHeading[1]); continue; }
+      if (editHeading) {
+        editId = decodeId(editHeading[1]);
+        if (RESERVED_IDS.has(editId)) {
+          warnings.push(`'${editId}' is not a video ID; its edits are ignored`);
+          editId = '';
+        }
+        continue;
+      }
       const field = EDIT_FIELD_RE.exec(line);
       if (field && editId) {
         const key = field[1].toLowerCase();
@@ -170,9 +204,7 @@ export function parseProfile(text) {
       data[section].push({ id, at });
     }
   }
-  for (const id of Object.keys(data.overrides)) {
-    if (!Object.keys(data.overrides[id]).length) delete data.overrides[id];
-  }
+  data.overrides = cleanOverrides(data.overrides);
 
   return {
     ok: true,

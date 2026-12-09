@@ -27,12 +27,27 @@ Rules:
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Tuple, Union
+from typing import Dict, List, Optional, Tuple, Union
 
 Value = Union[str, List[str]]
 
-_KEY_RE = re.compile(r"^([A-Za-z][A-Za-z0-9 _-]*?)\s*:(.*)$")
+_KEY_RE = re.compile(r"[A-Za-z][A-Za-z0-9 _-]*")
 _ITEM_RE = re.compile(r"^\s*-\s+(.*)$")
+
+
+def split_key(line: str) -> Optional[Tuple[str, str]]:
+    """``key: value`` -> (key, value), or None if the line is not one.
+
+    The key is everything before the first colon, less trailing whitespace.
+    Done without a backtracking pattern, so a long line costs linear time.
+    """
+    colon = line.find(":")
+    if colon < 0:
+        return None
+    key = line[:colon].rstrip()
+    if not _KEY_RE.fullmatch(key):
+        return None
+    return key, line[colon + 1:]
 
 
 def normalise_key(key: str) -> str:
@@ -117,10 +132,10 @@ def parse(text: str) -> Tuple[Dict[str, Value], str, List[str]]:
                 meta[list_key] = current
             current.append(unquote(item.group(1)))
             continue
-        match = _KEY_RE.match(line)
+        match = split_key(line)
         if match and not line[0].isspace():
-            key = normalise_key(match.group(1))
-            value = match.group(2).strip()
+            key = normalise_key(match[0])
+            value = match[1].strip()
             if key in meta:
                 warnings.append("line %d: '%s' is set more than once; the last one wins" % (line_no, key))
             meta[key] = value

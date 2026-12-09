@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -115,7 +116,8 @@ def probe_duration(video: Path) -> Optional[int]:
         value = float(result.stdout.decode().strip())
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
-    return int(round(value)) if value > 0 else None
+    # "inf" and "nan" parse as floats; neither is a duration.
+    return int(round(value)) if math.isfinite(value) and value > 0 else None
 
 
 def grab_frame(video: Path, dest: Path, duration: Optional[int]) -> bool:

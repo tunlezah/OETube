@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -193,7 +194,8 @@ class Settings(BuildCase):
         videos = {video["id"]: video for video in json.loads((self.out / "catalog.json").read_text("utf-8"))["videos"]}
         transcript = videos["gl:agents/2026-11-24_triage-agent-tool-use.webm"]["transcript"]
         self.assertEqual(transcript["type"], "file")
-        self.assertIn("So here is the tool loop", (self.out / transcript["url"]).read_text("utf-8"))
+        self.assertTrue(transcript["url"].endswith(".json"))
+        self.assertIn("So here is the tool loop", json.loads((self.out / transcript["url"]).read_text("utf-8"))["text"])
         self.assertEqual(videos["gl:agents/2026-11-24_triage-agent-tool-use.webm"]["media"]["type"], "gitlab")
         self.assertEqual(len(list((self.out / "transcripts").iterdir())), 3)
 
@@ -366,13 +368,20 @@ class ConfluenceOverHttp(BuildCase):
         assert_site_holds_no_upload(self, self.out)
 
 
-def assert_site_holds_no_upload(case, out_dir):
-    """Every thumbnail is a real image named for its type, and the uploaded page is nowhere."""
-    for path in (out_dir / "thumbs").iterdir():
+def assert_site_holds_no_upload(case, out_dir, text_in_json=False):
+    """Every thumbnail is a real image named for its type, and the uploaded page is nowhere.
+
+    With text_in_json, the page may be there as text inside a JSON file (a
+    transcript), which no server takes for a web page.
+    """
+    folder = out_dir / "thumbs"
+    for path in folder.iterdir() if folder.is_dir() else ():
         case.assertEqual(thumbs.image_type(path.read_bytes()), path.suffix, path.name)
     for path in out_dir.rglob("*"):
-        if path.is_file():
-            case.assertNotIn(b"oetube-uploaded-page", path.read_bytes(), str(path))
+        if path.is_file() and b"oetube-uploaded-page" in path.read_bytes():
+            case.assertTrue(text_in_json, str(path))
+            case.assertEqual(path.suffix, ".json", str(path))
+            case.assertIsInstance(json.loads(path.read_text("utf-8")), dict, str(path))
 
 
 class UploadedFiles(BuildCase):
@@ -384,13 +393,13 @@ class UploadedFiles(BuildCase):
         "OETUBE_OAUTH_APP_ID": "0123456789abcdef",
     }
 
-    def build_from(self, files):
+    def build_from(self, files, *extra):
         videos_dir = self.tmp / "videos"
         for name, data in files.items():
             path = videos_dir / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data if isinstance(data, bytes) else data.encode("utf-8"))
-        code, out, err = run_build(self.args("--videos-dir", str(videos_dir)), self.ENV)
+        code, out, err = run_build(self.args("--videos-dir", str(videos_dir), *extra), self.ENV)
         self.assertEqual(code, 0, err)
         catalog = json.loads((self.out / "catalog.json").read_text("utf-8"))
         return {video["id"]: video for video in catalog["videos"]}, out
@@ -424,6 +433,39 @@ class UploadedFiles(BuildCase):
         self.assertIn("long.mp4: the description is over 50000 characters; cut short", out)
         self.assertEqual(videos["gl:long.mp4"]["title"], "Long")
         self.assertLessEqual(len(videos["gl:long.mp4"]["description"]), 50001)
+
+    def test_transcripts_and_copied_videos_are_never_served_as_pages(self):
+        # A server that does not know ".md" (or ".mp4") guesses the type from
+        # the first bytes, so these would have been served as pages.
+        webm = (ROOT / "mock" / "videos" / "rag" / "rag-over-a-messy-wiki.webm").read_bytes()
+        videos, out = self.build_from({
+            "talk.webm": webm, "talk.transcript.md": PAGE,
+            "page.mp4": "\n  " + PAGE,
+        }, "--bake-media")
+        self.assertIn("page.mp4: the video file looks like a web page, not a video; left out", out)
+        self.assertNotIn("gl:page.mp4", videos)
+        talk = videos["gl:talk.webm"]
+        self.assertTrue(talk["media"]["url"].endswith(".webm"))
+        self.assertTrue(talk["transcript"]["url"].endswith(".json"))
+        published = (self.out / talk["transcript"]["url"]).read_text("utf-8")
+        self.assertTrue(published.startswith("{"))
+        self.assertEqual(json.loads(published), {"text": PAGE})
+        assert_site_holds_no_upload(self, self.out, text_in_json=True)
+
+    def test_hostile_details_files_neither_stall_nor_stop_the_build(self):
+        pointer = b"version https://git-lfs.github.com/spec/v1\noid sha256:" + b"0" * 64 + "\nsize \u00b2\n".encode("utf-8")
+        start = time.monotonic()
+        videos, out = self.build_from({
+            "quotes.mp4": b"v", "quotes.md": "---\ntags: a" + "'" * 200000 + "\n---\n",
+            "nines.mp4": b"v", "nines.md": "---\nduration: " + "9" * 400 + "\n---\n",
+            "digits.mp4": b"v", "digits.md": "---\nduration: 1:" + "9" * 5000 + "\n---\n",
+            "pointer.mp4": pointer,
+        })
+        self.assertLess(time.monotonic() - start, 10)
+        self.assertEqual(len(videos["gl:quotes.mp4"]["tags"]), 1)
+        self.assertIsNone(videos["gl:nines.mp4"]["duration"])
+        self.assertIsNone(videos["gl:digits.mp4"]["duration"])
+        self.assertIn("gl:pointer.mp4", videos)
 
     def test_copied_videos_keep_a_video_extension(self):
         self.assertEqual(build_catalog._media_ext(Path("talk.WEBM"), "video/webm"), ".webm")
@@ -463,6 +505,14 @@ class FfmpegIsFenced(unittest.TestCase):
             self.assertLess(args.index("-protocol_whitelist"), source)
             self.assertLess(args.index("-format_whitelist"), source)
 
+    def test_odd_probe_output_is_not_a_duration(self):
+        for output in (b"inf\n", b"nan\n", b"-5\n", b"N/A\n", b"", b"12.6\n"):
+            def fake_run(args, output=output, **kwargs):
+                return subprocess.CompletedProcess(args, 0, output, b"")
+
+            with mock.patch.object(thumbs.subprocess, "run", fake_run):
+                self.assertEqual(thumbs.probe_duration(Path("in.mp4")), 13 if output == b"12.6\n" else None, output)
+
     @unittest.skipUnless(thumbs.ffmpeg_available(), "ffmpeg is not installed")
     def test_videos_work_and_other_formats_are_refused(self):
         source = ROOT / "mock" / "videos" / "rag" / "rag-over-a-messy-wiki.webm"
@@ -474,7 +524,15 @@ class FfmpegIsFenced(unittest.TestCase):
         # A concat list dressed up as a video would make ffmpeg read other files.
         shutil.copyfile(str(source), str(self.tmp / "part.webm"))
         listing = self.tmp / "list.mp4"
-        listing.write_text("ffconcat version 1.0\nfile part.webm\n", "utf-8")
+        listing.write_text("ffconcat version 1.0\nfile part.webm\nduration 5\n", "utf-8")
+        # Without the limits, ffprobe follows the list (and would read any file it names) ...
+        command = thumbs.probe_command(listing)
+        for option in ("-protocol_whitelist", "-format_whitelist"):
+            at = command.index(option)
+            del command[at:at + 2]
+        plain = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=60)
+        self.assertEqual(plain.stdout.decode().strip(), "5.000000")
+        # ... with them, it does not.
         self.assertIsNone(thumbs.probe_duration(listing))
         self.assertFalse(thumbs.grab_frame(listing, self.tmp / "other.jpg", 2))
 

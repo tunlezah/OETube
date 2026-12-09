@@ -48,6 +48,18 @@ class HostileText(unittest.TestCase):
         self.assertEqual(meta.parse_duration("1h   2m \t 3s"), 3723)
         self.assertLess(time.monotonic() - start, 2.0)
 
+    def test_lists_and_numbers_cost_linear_time_and_never_raise(self):
+        start = time.monotonic()
+        self.assertEqual(len(frontmatter.split_list("a" + "'" * 1000000)), 1)
+        self.assertEqual(len(frontmatter.split_list("'a'," + "'" * 1000000)), 2)
+        self.assertLess(time.monotonic() - start, 2.0)
+        self.assertEqual(frontmatter.split_list("  'a, b', \"c\" , d"), ["a, b", "c", "d"])
+        self.assertEqual(frontmatter.split_list("x\u2003'a, b'"), ["x\u2003'a", "b'"])
+        for value in ("9" * 400, "9" * 400 + "s", "1:" + "9" * 5000, "9" * 5000 + "h", "1." + "9" * 5000):
+            self.assertIsNone(meta.parse_duration(value), value[:10])
+        self.assertEqual(meta.parse_duration("99999"), 99999)
+        self.assertEqual(meta.parse_duration("100:00:00"), 360000)
+
     def test_key_split_reads_lines_as_the_old_pattern_did(self):
         old = re.compile(r"^([A-Za-z][A-Za-z0-9 _-]*?)\s*:(.*)$")
         rng = random.Random(7)

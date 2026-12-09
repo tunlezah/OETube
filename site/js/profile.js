@@ -111,9 +111,9 @@ export function cleanOverrides(value) {
   return out;
 }
 
-const ITEM_RE = /^\s*[-*]\s+`([^`]+)`\s*(?:\|(.*))?$/;
+const ITEM_RE = /^\s*[-*]\s+`([^`]+)`\s*(?:\|([\s\S]*))?$/;
 const EDIT_HEADING_RE = /^###\s+`([^`]+)`\s*$/;
-const EDIT_FIELD_RE = /^\s*[-*]\s+(title|categories|tags|models)\s*:\s*(.*)$/i;
+const EDIT_FIELD_RE = /^\s*[-*]\s+(title|categories|tags|models)\s*:\s*([\s\S]*)$/i;
 
 /**
  * Parse a profile file.
@@ -153,7 +153,7 @@ export function parseProfile(text) {
   const lines = body.split('\n');
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
-    const heading = /^##\s+(.*)$/.exec(line);
+    const heading = /^##\s+([\s\S]*)$/.exec(line);
     if (heading && !line.startsWith('###')) {
       const name = heading[1].trim().toLowerCase();
       section = name.startsWith('favo') ? 'favourites'

@@ -103,10 +103,20 @@ export async function loadTranscript(video, { config, auth, signal }) {
       return { error: 'Your GitLab account does not have access to this transcript.' };
     }
     if (!response.ok) return { error: `The transcript could not be loaded (HTTP ${response.status}).` };
-    if (Number(response.headers.get('Content-Length')) > MAX_TRANSCRIPT_CHARS) {
+    // A copy inside the site is JSON, {"text": "..."}: the build never
+    // publishes uploaded text as a file of its own (see build_catalog.py).
+    // Escaping can make the JSON up to six times longer than the text.
+    const json = source.type === 'file' && /\.json$/i.test(source.url);
+    if (Number(response.headers.get('Content-Length')) > MAX_TRANSCRIPT_CHARS * (json ? 6 : 1)) {
       return { error: 'The transcript is too large to show here.' };
     }
-    const text = await response.text();
+    let text = await response.text();
+    if (json) {
+      let data = null;
+      try { data = JSON.parse(text); } catch { /* reported below */ }
+      if (!data || typeof data.text !== 'string') return { error: 'The transcript file in this site could not be read.' };
+      text = data.text;
+    }
     if (text.length > MAX_TRANSCRIPT_CHARS) return { error: 'The transcript is too large to show here.' };
     if (LFS_POINTER.test(text)) return { error: 'The transcript is stored in Git LFS and GitLab did not return its text.' };
     if (!text.trim()) return { none: true };

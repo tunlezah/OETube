@@ -46,12 +46,17 @@ const render = (text) => html(renderMarkdown(text, { onTimestamp: () => {} }));
 test('markdown: the usual formatting', () => {
   assert.equal(render('**bold** and *it* and `code`'), '<p><strong>bold</strong> and <em>it</em> and <code>code</code></p>');
   assert.equal(render('## Title ##'), '<h4>Title</h4>');
-  assert.equal(render('# C#'), '<h3>C</h3>');
+  assert.equal(render('# C#'), '<h3>C#</h3>');
+  assert.equal(render('# C# #'), '<h3>C#</h3>');
+  assert.equal(render('### ###'), '<h5></h5>');
   assert.equal(render('line one  \nline two\\\nthree'), '<p>line one<br></br>line two<br></br>three</p>');
   assert.equal(render('- a\n- b'), '<ul><li>a</li><li>b</li></ul>');
   assert.equal(render('[site](https://a.example/x)'), '<p><a href="https://a.example/x" rel="noopener noreferrer" target="_blank">site</a></p>');
   assert.equal(render('[wiki](https://en.example/wiki/A_(b))'), '<p><a href="https://en.example/wiki/A_(b)" rel="noopener noreferrer" target="_blank">wiki</a></p>');
   assert.equal(render('[here](#/watch/x)'), '<p><a href="#/watch/x">here</a></p>');
+  // GitLab filter addresses hold square brackets.
+  assert.equal(render('[open bugs](https://gitlab.example/g/p/-/issues?label_name[]=bug&sort[]=asc)'),
+    '<p><a href="https://gitlab.example/g/p/-/issues?label_name[]=bug&sort[]=asc" rel="noopener noreferrer" target="_blank">open bugs</a></p>');
   assert.match(render('1:23 intro'), /data-seconds="83"/);
 });
 
@@ -72,6 +77,12 @@ const HOSTILE = {
   'line of spaces': 'a' + ' '.repeat(1000000) + 'x\nb',
   'emphasis': '*a'.repeat(500000),
   'code marks': '`a'.repeat(500000),
+  'links inside link addresses': '[a](' + '[a](b)'.repeat(300000),
+  'empty link addresses': '[a](' + '[a]()'.repeat(300000),
+  // In JavaScript "." stops at these line separators but "\s" does not.
+  'list item and a line separator': '-' + ' '.repeat(1000000) + 'x\u2028y',
+  'numbered item and a paragraph separator': '1.' + ' '.repeat(1000000) + 'x\u2029y',
+  'heading and a carriage return': '##' + ' '.repeat(1000000) + 'x\ry',
 };
 
 test('markdown: hostile text renders in linear time', () => {
@@ -93,4 +104,17 @@ test('snippets and transcripts: hostile text is handled in linear time', () => {
   prepareTranscript(' '.repeat(2000000) + 'x');
   assert.ok(Date.now() - start < 4000, `line of spaces: ${Date.now() - start} ms`);
   assert.equal(plainSnippet('See [the guide](https://a.example/(x)) for **more**.'), 'See the guide for more.');
+  assert.equal(plainSnippet('See [bugs](https://gitlab.example/issues?label_name[]=bug).'), 'See bugs.');
+});
+
+test('transcripts: a full-size hostile transcript is tidied and rendered in linear time', () => {
+  for (const [name, text] of Object.entries({
+    'cue lines and a line separator': ('- ' + ' '.repeat(2000) + 'x\u2028y\n').repeat(500),
+    'one long list line': '-' + ' '.repeat(2000000) + 'x\u2028y',
+    'spoken words': '00:01 hello there [a](b\n'.repeat(80000),
+  })) {
+    const start = Date.now();
+    renderMarkdown(prepareTranscript(text), { onTimestamp: () => {} });
+    assert.ok(Date.now() - start < 4000, `${name}: ${Date.now() - start} ms`);
+  }
 });

@@ -229,8 +229,9 @@ are needed for a GitLab-only setup.
   while the tab stays open.
 - **Uploaded files.** Anyone who can push to the videos project chooses
   files the pipeline reads. The build copies only real images (checked by
-  their contents) and transcripts into the site, under names it picks
-  itself, and ignores details files over 1 MB. With `OETUBE_FFMPEG_THUMBS`
+  their contents) and, with `OETUBE_TRANSCRIPTS=site`, the text of
+  transcripts (as JSON, so a server never takes one for a web page) into
+  the site, under names it picks itself. It ignores details files over 1 MB. With `OETUBE_FFMPEG_THUMBS`
   on, ffmpeg also opens each video. It is only allowed to read local files
   in the formats the site plays (MP4/QuickTime, WebM/Matroska, Ogg), and it
   is started without the job's CI/CD variables. It still runs in the job

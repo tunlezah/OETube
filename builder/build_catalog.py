@@ -109,7 +109,24 @@ def _media_ext(source: Path, mime: str) -> str:
     return ".bin"
 
 
-def _bake(source: Path, out_dir: Path, video_id: str, mime: str) -> str:
+def _looks_like_markup(source: Path) -> bool:
+    """True if a file opens like HTML or XML, which a web server may serve as a page."""
+    try:
+        with source.open("rb") as handle:
+            head = handle.read(512)
+    except OSError:
+        return True
+    return head.lstrip().startswith(b"<")
+
+
+def _bake(source: Path, out_dir: Path, video_id: str, mime: str) -> Optional[str]:
+    """Copy a video into the site; None if the file is not one.
+
+    A web server that does not know a file's extension guesses its type from
+    the first bytes, so a "video" that opens like a web page is not copied.
+    """
+    if _looks_like_markup(source):
+        return None
     media_dir = out_dir / "media"
     media_dir.mkdir(parents=True, exist_ok=True)
     name = thumbs.stable_name(video_id, _media_ext(source, mime))
@@ -160,10 +177,13 @@ def _transcript(listing, transcript_file, video_id: str, ref: str, in_site: bool
     if len(data) > MAX_TRANSCRIPT_BYTES:
         report.warn(where, "the transcript is over 2 MB; left out")
         return None
+    # Published as JSON, never as the uploaded file: a server that does not
+    # know ".md" guesses the type from the first bytes, so a transcript that
+    # opens like a web page would be served as one, on this site's origin.
     folder = out_dir / "transcripts"
     folder.mkdir(parents=True, exist_ok=True)
-    name = thumbs.stable_name(video_id, ".md")
-    (folder / name).write_bytes(data)
+    name = thumbs.stable_name(video_id, ".json")
+    (folder / name).write_text(json.dumps({"text": text}, ensure_ascii=False), "utf-8")
     return {"type": "file", "url": "transcripts/" + name}
 
 
@@ -259,7 +279,11 @@ def build_repo_videos(args, env, index, report: Report, out_dir: Path, work_dir:
             if local_video is None:
                 report.error("%s: cannot copy this video into the site" % path)
                 continue
-            video["media"] = {"type": "file", "url": _bake(local_video, out_dir, video_id, str(record["mime"])), "mime": record["mime"]}
+            url = _bake(local_video, out_dir, video_id, str(record["mime"]))
+            if url is None:
+                report.warn(path, "the video file looks like a web page, not a video; left out")
+                continue
+            video["media"] = {"type": "file", "url": url, "mime": record["mime"]}
         else:
             video["media"] = {"type": "gitlab", "path": path, "ref": ref, "mime": record["mime"]}
         videos.append(video)
@@ -338,7 +362,11 @@ def build_confluence_videos(args, env, index, report: Report, out_dir: Path, wor
 
         baked = client.fixture_file(filename) if args.bake_media else None
         if baked is not None:
-            video["media"] = {"type": "file", "url": _bake(baked, out_dir, video_id, record["mime"]), "mime": record["mime"]}
+            url = _bake(baked, out_dir, video_id, record["mime"])
+            if url is None:
+                report.warn(where, "the video file looks like a web page, not a video; left out")
+                continue
+            video["media"] = {"type": "file", "url": url, "mime": record["mime"]}
         else:
             video["media"] = {
                 "type": "confluence",

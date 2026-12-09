@@ -222,11 +222,14 @@ test('transcript: read from GitLab with the token in a header, or from the site'
     assert.deepEqual(await loadTranscript({ transcript: null }, { config, auth }), { none: true });
     assert.equal(calls.length, 0);
 
-    // A copy inside the site needs no token at all.
-    replies = [new Response('Just words.')];
-    assert.deepEqual(await loadTranscript({ transcript: { type: 'file', url: 'transcripts/abc.md' } }, { config, auth: signedOut }), { text: 'Just words.' });
-    assert.equal(calls[0].url, 'transcripts/abc.md');
+    // A copy inside the site is JSON, and needs no token at all.
+    replies = [new Response(JSON.stringify({ text: '<!doctype html>Just words.' }))];
+    assert.deepEqual(await loadTranscript({ transcript: { type: 'file', url: 'transcripts/abc.json' } }, { config, auth: signedOut }),
+      { text: '<!doctype html>Just words.' });
+    assert.equal(calls[0].url, 'transcripts/abc.json');
     assert.equal(calls[0].options.headers, undefined);
+    replies = [new Response('<!doctype html>not JSON')];
+    assert.match((await loadTranscript({ transcript: { type: 'file', url: 'transcripts/abc.json' } }, { config, auth: signedOut })).error, /could not be read/);
 
     globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
     assert.match((await loadTranscript(video, { config, auth })).error, /could not be loaded/);
@@ -287,4 +290,34 @@ test('profile: a hostile file is read in linear time', () => {
   const start = Date.now();
   assert.equal(parseProfile(text).ok, true);
   assert.ok(Date.now() - start < 2000, `${Date.now() - start} ms`);
+
+  // "." stops at U+2028, U+2029 and "\r" in JavaScript, but "\s" does not.
+  for (const end of ['x\u2028y', 'x\u2029y', 'x\ry']) {
+    const lines = ['---', 'oetube-profile: 1', '---', `##${spaces}${end}`, '## Favourites',
+      `- \`gl:a\` |${spaces}${end}`, '## Local edits', '### `gl:a`', `- title:${spaces}${end}`].join('\n');
+    const begin = Date.now();
+    assert.equal(parseProfile(lines).ok, true);
+    assert.ok(Date.now() - begin < 2000, `${JSON.stringify(end)}: ${Date.now() - begin} ms`);
+  }
+});
+
+test('front matter: hostile lists, items and titles cost linear time', () => {
+  const quotes = "'".repeat(1000000);
+  let start = Date.now();
+  splitList(`a${quotes}`);
+  splitList(`'a',${quotes}`);
+  assert.ok(Date.now() - start < 2000, `quotes: ${Date.now() - start} ms`);
+  assert.deepEqual(splitList(`  'a, b', "c" , d`), ['a, b', 'c', 'd']);
+
+  start = Date.now();
+  const result = parse(`---\ntags:\n-${' '.repeat(1000000)}x\u2028y\n---\nbody`);
+  assert.deepEqual(result.meta.tags, ['x\u2028y']);
+  assert.ok(Date.now() - start < 2000, `list item: ${Date.now() - start} ms`);
+
+  // The Edit dialog writes the (uploaded) title back out.
+  start = Date.now();
+  const text = serialize({ title: `a${' '.repeat(1000000)}b` });
+  assert.ok(Date.now() - start < 2000, `title: ${Date.now() - start} ms`);
+  assert.equal(text.length, 1000000 + 18);
+  assert.equal(serialize({ title: 'one \n  two\n\nthree  four' }), '---\ntitle: one two three  four\n---\n');
 });

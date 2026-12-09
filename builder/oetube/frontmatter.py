@@ -75,20 +75,25 @@ def split_list(value: Value) -> List[str]:
         text = text[1:-1]
     items: List[str] = []
     current: List[str] = []
+    blank = True  # current holds nothing but whitespace (tracked, not re-joined per character)
     quote = ""
     for ch in text:
         if quote:
             current.append(ch)
             if ch == quote:
                 quote = ""
-        elif ch in "\"'" and not "".join(current).strip():
+        elif ch in "\"'" and blank:
             quote = ch
             current.append(ch)
+            blank = False
         elif ch == ",":
             items.append("".join(current))
             current = []
+            blank = True
         else:
             current.append(ch)
+            if not ch.isspace():
+                blank = False
     items.append("".join(current))
     return [item for item in (unquote(v) for v in items) if item]
 

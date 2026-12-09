@@ -12,15 +12,16 @@ const TIMESTAMP = /^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$/;
 // Order matters: code first so nothing inside it is interpreted.
 //
 // Descriptions and transcripts are written by anyone who can upload, so every
-// pattern here must run in linear time: each repeated part stops at the
-// character that could start another match of the same kind (link text stops
-// at "[", a link address at "[" or an unbalanced "("). A pattern that can scan past that
-// character makes text like "[[[[..." take time that grows with the square
-// of its length, and a long enough line freezes the page.
+// pattern here must run in linear time. Link text stops at "[" or "]", so a
+// failed link never rescans the next one's text. A link address stops at
+// whitespace or an unbalanced parenthesis; any later link it runs over has its
+// "(" inside a balanced pair, so that link either matches at once or fails at
+// once. Without these stops, text like "[[[[..." takes time that grows with
+// the square of its length, and a long enough line freezes the page.
 const INLINE = new RegExp([
   '(`[^`\\n]+`)',                                   // 1 code
   // 2 link or image; the address may hold one level of (balanced) parentheses
-  '(!?\\[[^[\\]\\n]{1,1000}\\]\\((?:[^()[\\]\\s]|\\([^()[\\]\\s]*\\)){1,2048}\\))',
+  '(!?\\[[^[\\]\\n]{1,1000}\\]\\((?:[^()\\s]|\\([^()\\s]*\\)){1,2048}\\))',
   '(\\*\\*[^*\\n]+\\*\\*)',                         // 3 bold
   '(\\*[^*\\s][^*\\n]*\\*)',                        // 4 italic
   '(https?:\\/\\/[^\\s<>()]*[^\\s<>().,;:!?\'"])',  // 5 bare URL
@@ -44,7 +45,7 @@ function inline(text, options, depth = 0) {
     if (match[1]) {
       out.push(h('code', null, token.slice(1, -1)));
     } else if (match[2]) {
-      const parts = /^!?\[([^[\]\n]+)\]\(((?:[^()[\]\s]|\([^()[\]\s]*\))+)\)$/.exec(token);
+      const parts = /^!?\[([^[\]\n]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)$/.exec(token);
       out.push(link(parts[2], depth < 3 ? inline(parts[1], options, depth + 1) : parts[1]));
     } else if (match[3]) {
       out.push(h('strong', null, depth < 3 ? inline(token.slice(2, -2), options, depth + 1) : token.slice(2, -2)));
@@ -73,16 +74,24 @@ function inline(text, options, depth = 0) {
   return out;
 }
 
-const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
+const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+([\s\S]*)$/;
 const HEADING = /^(#{1,6})\s+([\s\S]*)$/;
 const SPACE = /\s/;
 
-/** Heading text without closing hashes ("## Title ##" -> "Title"), trimmed with a loop, not a pattern. */
+/**
+ * Heading text without closing hashes ("## Title ##" -> "Title"), trimmed with
+ * a loop, not a pattern. As in CommonMark, closing hashes count only after a
+ * space, so "C#" keeps its "#".
+ */
 function headingText(raw) {
   let end = raw.length;
   while (end > 0 && SPACE.test(raw[end - 1])) end -= 1;
-  while (end > 0 && raw[end - 1] === '#') end -= 1;
-  while (end > 0 && SPACE.test(raw[end - 1])) end -= 1;
+  let hashes = end;
+  while (hashes > 0 && raw[hashes - 1] === '#') hashes -= 1;
+  if (hashes < end && (hashes === 0 || SPACE.test(raw[hashes - 1]))) {
+    end = hashes;
+    while (end > 0 && SPACE.test(raw[end - 1])) end -= 1;
+  }
   return raw.slice(0, end);
 }
 const blockStart = (line) => /^(#{1,6}\s|```|>\s?|\s*([-*+]|\d+[.)])\s+)/.test(line) || /^\s*([-*_])(\s*\1){2,}\s*$/.test(line);

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -138,7 +139,9 @@ def scan_git(root: Path, subdir: str = "") -> Listing:
         size = None
         if on_disk is not None:
             pointer = read_lfs_pointer(on_disk)
-            if pointer and pointer.get("size", "").isdigit():
+            # ASCII digits only: str.isdigit() also accepts characters such as
+            # "²" that int() refuses, and a pointer file is uploaded text.
+            if pointer and re.fullmatch(r"[0-9]{1,18}", pointer.get("size", "")):
                 size = int(pointer["size"])
             elif not pointer:
                 size = on_disk.stat().st_size

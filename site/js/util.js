@@ -194,10 +194,10 @@ export function plainSnippet(markdown, max = 200) {
     length += line.length + 1;
     if (length >= SNIPPET_SOURCE_CHARS) break;
   }
-  // Link text stops at "[" and the address at "[" or an unbalanced "(", so this stays linear
-  // however many brackets the text has (see INLINE in markdown.js).
+  // Link text stops at "[" or "]" and the address at an unbalanced parenthesis, so this
+  // stays linear however many brackets the text has (see INLINE in markdown.js).
   const text = lines.join(' ').slice(0, SNIPPET_SOURCE_CHARS)
-    .replace(/!?\[([^[\]]+)\]\((?:[^()[\]]|\([^()[\]]*\))*\)/g, '$1')
+    .replace(/!?\[([^[\]]+)\]\((?:[^()]|\([^()]*\))*\)/g, '$1')
     .replace(/[*_`]/g, '')
     .replace(/\s+/g, ' ')
     .trim();

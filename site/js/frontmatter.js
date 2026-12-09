@@ -3,7 +3,7 @@
 // tested against tests/fixtures/frontmatter.
 
 const KEY_RE = /^[A-Za-z][A-Za-z0-9 _-]*$/;
-const ITEM_RE = /^\s*-\s+(.*)$/;
+const ITEM_RE = /^\s*-\s+([\s\S]*)$/;
 
 /**
  * "key: value" -> [key, value], or null if the line is not one. The key is
@@ -38,19 +38,23 @@ export function splitList(value) {
   if (text.length >= 2 && text[0] === '[' && text[text.length - 1] === ']') text = text.slice(1, -1);
   const items = [];
   let current = '';
+  let blank = true; // current holds nothing but whitespace (tracked, not re-trimmed per character)
   let quote = '';
   for (const ch of text) {
     if (quote) {
       current += ch;
       if (ch === quote) quote = '';
-    } else if ((ch === '"' || ch === "'") && !current.trim()) {
+    } else if ((ch === '"' || ch === "'") && blank) {
       quote = ch;
       current += ch;
+      blank = false;
     } else if (ch === ',') {
       items.push(current);
       current = '';
+      blank = true;
     } else {
       current += ch;
+      if (!/\s/.test(ch)) blank = false;
     }
   }
   items.push(current);
@@ -116,7 +120,10 @@ function listValue(items) {
 }
 
 function scalarValue(value) {
-  const text = String(value).replace(/\s*\n\s*/g, ' ').trim();
+  // Each run of whitespace that holds a line break becomes one space. (Matched
+  // run by run: /\s*\n\s*/ would rescan a long run of spaces from every
+  // position in it, which is slow enough to freeze the page on a long title.)
+  const text = String(value).replace(/\s+/g, (run) => (run.includes('\n') ? ' ' : run)).trim();
   // Quote anything a parser could misread: leading punctuation or quotes.
   return /^[\s"'\[#-]|:\s|^$/.test(text) ? `"${text.replace(/"/g, "'")}"` : text;
 }
